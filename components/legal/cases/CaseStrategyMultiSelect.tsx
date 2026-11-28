@@ -47,6 +47,11 @@ export function CaseStrategyMultiSelect({
               />
               <CaseStrategyCard strategy={s} />
             </label>
+            {s.selected ? (
+              <span data-testid="strategy-selected-badge" className="absolute right-3 top-3 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">
+                Seleccionada
+              </span>
+            ) : null}
           </div>
         ))}
       </div>

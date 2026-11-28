@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { use, useState } from "react";
 import { useLegalCase } from "@/hooks/legal/useLegalCase";
 import { useCaseStrategies } from "@/hooks/legal/useCaseStrategies";
@@ -21,6 +22,7 @@ export default function LegalCaseStrategyPage({ params }: { params: Promise<{ id
   const { runAction, runTransition, running } = useCaseActions(effectiveTenantId, id);
   const qc = useQueryClient();
   const [aviso, setAviso] = useState<string | null>(null);
+  const [hecho, setHecho] = useState<string | null>(null);
   const generar = async () => {
     setAviso(null);
     try {
@@ -68,6 +70,12 @@ export default function LegalCaseStrategyPage({ params }: { params: Promise<{ id
         </span>
       </div>
       {aviso ? <p role="status" className="text-sm text-amber-700">{aviso}</p> : null}
+      {hecho ? (
+        <p role="status" data-testid="strategy-selected-ok" className="rounded-forge-sm border border-emerald-300 bg-emerald-50 px-3 py-2 text-sm text-emerald-900">
+          {hecho} Para redactar el escrito, abra{" "}
+          <Link href={`/legal/cases/${encodeURIComponent(id)}/documents#documentos-generados-ia`} className="font-medium underline">Generados por IA</Link>.
+        </p>
+      ) : null}
       {ls ? <p className="text-sm text-forgeGray-500">Cargando estrategias…</p> : null}
       {!ls && strategyError ? <p role="status" className="text-sm text-amber-700">{String((strategyError as Error).message).includes("503") ? "El modelo no está disponible. Intenta más tarde." : "La generación de estrategias aún no está disponible."}</p> : null}
       <CaseStrategyMultiSelect
@@ -77,8 +85,18 @@ export default function LegalCaseStrategyPage({ params }: { params: Promise<{ id
         busy={selecting}
         emptyMessage={strategyError ? "No se pudieron cargar estrategias." : "No hay estrategias generadas para este expediente."}
         onSubmit={async () => {
-          await selectStrategies({ strategy_ids: selected, generate_documents_immediately: true });
-          void refetch();
+          // Validación 27-nov-2026: la selección se guardaba pero la pantalla no decía nada.
+          setAviso(null);
+          setHecho(null);
+          try {
+            await selectStrategies({ strategy_ids: selected, generate_documents_immediately: true });
+            const elegida = strategies.find((x) => x.strategy_id === selected[0]);
+            setHecho(`Estrategia seleccionada: «${elegida?.name ?? (elegida as { title?: string } | undefined)?.title ?? "la estrategia"}».`);
+            setSelected([]);
+            void refetch();
+          } catch {
+            setAviso("No se pudo guardar la selección. Intente de nuevo.");
+          }
         }}
       />
     </main>

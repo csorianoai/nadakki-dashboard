@@ -14,10 +14,11 @@ const runTransition = jest.fn();
 let estado = "INGESTION";
 jest.mock("@/hooks/useLegalCore", () => ({ useLegalEffectiveTenantId: () => ({ effectiveTenantId: "t", tenantHydrated: true, tenantError: null }) }));
 jest.mock("@/hooks/legal/useLegalCase", () => ({ useLegalCase: () => ({ data: { id: "c1", state: estado, strategies: [] }, isLoading: false, error: null, refetch: jest.fn() }) }));
-jest.mock("@/hooks/legal/useCaseStrategies", () => ({ useCaseStrategies: () => ({ data: { strategies: [] }, isLoading: false, error: null, selectStrategies: jest.fn(), selecting: false }) }));
+const selectStrategies = jest.fn();
+let lista: Array<Record<string, unknown>> = [];
+jest.mock("@/hooks/legal/useCaseStrategies", () => ({ useCaseStrategies: () => ({ data: { strategies: lista }, isLoading: false, error: null, selectStrategies, selecting: false }) }));
 jest.mock("@/hooks/legal/useCaseActions", () => ({ useCaseActions: () => ({ runAction, runTransition, running: false }) }));
 jest.mock("@/components/legal/cases/CaseDetailHeader", () => ({ CaseDetailHeader: () => null }));
-jest.mock("@/components/legal/cases/CaseStrategyMultiSelect", () => ({ CaseStrategyMultiSelect: () => null }));
 
 const Pagina = require("@/app/(forge)/legal/cases/[id]/strategy/page").default;
 // La página lee los params con use(): se le da una promesa ya resuelta, como hace React con una promesa cacheada.
@@ -27,7 +28,7 @@ const ver = async () => {
     render(<QueryClientProvider client={new QueryClient()}><React.Suspense fallback={null}><Pagina params={params()} /></React.Suspense></QueryClientProvider>);
   });
 };
-beforeEach(() => { jest.clearAllMocks(); estado = "INGESTION"; });
+beforeEach(() => { jest.clearAllMocks(); estado = "INGESTION"; lista = []; });
 
 it("en «Ingreso de documentos» pasa a análisis con motivo y luego genera", async () => {
   runTransition.mockResolvedValue({});
@@ -53,12 +54,35 @@ it("nunca muestra el error técnico del servidor", async () => {
   runAction.mockRejectedValue(new Error("Error al ejecutar acción (409): Action 'generate_strategies' not available in state 'CLOSED'"));
   await ver();
   await userEvent.click(await screen.findByRole("button", { name: "Generar estrategias" }));
-  const aviso = await screen.findByRole("status");
-  expect(aviso.textContent).toMatch(/etapa actual del expediente/);
+  const aviso = await screen.findByText(/etapa actual del expediente/);
   expect(aviso.textContent).not.toMatch(/Action|409|state/);
 });
 
 it("traduce 503 y errores desconocidos", () => {
   expect(mensajeErrorEstrategias(new Error("HTTP 503"))).toMatch(/modelo no está disponible/);
   expect(mensajeErrorEstrategias("x")).toBe("No se pudieron generar las estrategias. Intente de nuevo.");
+});
+
+it("al seleccionar una estrategia lo confirma y la marca como seleccionada", async () => {
+  estado = "TRIAGE";
+  lista = [{ strategy_id: "s1", title: "Demanda en cobro", pasos: [], risks: [], selected: false },
+           { strategy_id: "s2", title: "Intimación previa", pasos: [], risks: [], selected: true }];
+  selectStrategies.mockResolvedValue({});
+  await ver();
+  expect(screen.getAllByTestId("strategy-selected-badge")).toHaveLength(1);
+  await userEvent.click(screen.getAllByRole("checkbox")[0]);
+  await userEvent.click(screen.getByRole("button", { name: /Seleccionar 1/ }));
+  const ok = await screen.findByTestId("strategy-selected-ok");
+  expect(ok.textContent).toContain("Estrategia seleccionada: «Demanda en cobro»");
+  expect(screen.getByRole("link", { name: "Generados por IA" })).toHaveAttribute("href", "/legal/cases/c1/documents#documentos-generados-ia");
+});
+
+it("si la selección falla lo dice", async () => {
+  estado = "TRIAGE";
+  lista = [{ strategy_id: "s1", title: "Demanda en cobro", pasos: [], risks: [], selected: false }];
+  selectStrategies.mockRejectedValue(new Error("500"));
+  await ver();
+  await userEvent.click(screen.getAllByRole("checkbox")[0]);
+  await userEvent.click(screen.getByRole("button", { name: /Seleccionar 1/ }));
+  expect(await screen.findByText("No se pudo guardar la selección. Intente de nuevo.")).toBeInTheDocument();
 });
