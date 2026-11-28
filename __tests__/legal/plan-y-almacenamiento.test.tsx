@@ -61,6 +61,48 @@ describe("Plan y almacenamiento", () => {
     expect(compra).toHaveBeenCalledWith("t", { paquete: "250gb", metodo: "stripe", url_retorno: "https://dashboard.nadakki.com/legal/config" });
   });
 
+  it("contratar otra membresía lleva a Stripe con el plan y el periodo elegidos", async () => {
+    jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(1 * GB, "ok"));
+    const pago = jest.spyOn(api, "pagarMembresia").mockResolvedValue({ id: "cs_1", url: "https://checkout.stripe.com/m" });
+    const ir = jest.spyOn(navegadorArchivo, "ir").mockImplementation(() => {});
+    jest.spyOn(navegadorArchivo, "url").mockReturnValue("https://dashboard.nadakki.com/legal/config?x=1#plan");
+    envolver(<PlanYAlmacenamiento tenantId="t" />);
+    expect(await screen.findByRole("button", { name: "Contratar Premium" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Contratar Profesional" })).toBeNull();   // es su plan
+    expect(screen.queryByRole("button", { name: "Contratar Ilimitado" })).toBeNull();     // a cotización
+    expect(screen.getByRole("link", { name: "Solicitar cotización" })).toBeTruthy();
+    fireEvent.click(screen.getByLabelText("Anual (paga 10 meses)"));
+    expect(screen.getByText("US$4.490")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Contratar Premium" }));
+    await waitFor(() => expect(ir).toHaveBeenCalledWith("https://checkout.stripe.com/m"));
+    expect(pago).toHaveBeenCalledWith("t", { plan: "legal_premium", periodo: "anual", url_retorno: "https://dashboard.nadakki.com/legal/config" });
+  });
+
+  it("sin pago en línea no ofrece contratar y lo explica", async () => {
+    jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(1 * GB, "ok", { catalogo: { ...catalogo, metodos_disponibles: [] } }));
+    envolver(<PlanYAlmacenamiento tenantId="t" />);
+    expect(await screen.findByText(/pago en línea no está disponible/)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Contratar/ })).toBeNull();
+  });
+
+  it("al volver de Stripe verifica la sesión y confirma el plan nuevo", async () => {
+    jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(1 * GB, "ok"));
+    jest.spyOn(navegadorArchivo, "search").mockReturnValue("?membresia=ok&session_id=cs_test_9");
+    const ver = jest.spyOn(api, "verificarMembresia").mockResolvedValue({ estado: "activa", plan: "legal_premium", plan_nombre: "Premium" });
+    envolver(<PlanYAlmacenamiento tenantId="t" />);
+    expect(await screen.findByText("Pago recibido. Su despacho ya tiene el plan Premium.")).toBeTruthy();
+    expect(ver).toHaveBeenCalledWith("t", "cs_test_9");
+  });
+
+  it("si canceló en Stripe lo dice y no verifica", async () => {
+    jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(1 * GB, "ok"));
+    jest.spyOn(navegadorArchivo, "search").mockReturnValue("?membresia=cancelada");
+    const ver = jest.spyOn(api, "verificarMembresia");
+    envolver(<PlanYAlmacenamiento tenantId="t" />);
+    expect(await screen.findByText("No se completó el pago. Su plan no cambió.")).toBeTruthy();
+    expect(ver).not.toHaveBeenCalled();
+  });
+
   it("sin datos del backend el medidor de Mi despacho no pinta nada", async () => {
     jest.spyOn(api, "leerEspacio").mockRejectedValue(new Error("404"));
     const { container } = envolver(<MedidorArchivo tenantId="t" />);

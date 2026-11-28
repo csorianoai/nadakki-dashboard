@@ -4,8 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { legalCaughtErrorToSpanish } from "@/lib/legal/api-error-es";
 import {
-  cancelarAmpliacion, comprarAmpliacion, gb, leerEspacio, tamano, usd, verificarAmpliacion,
-  type Espacio, type MetodoArchivo, type Nivel, type PaqueteArchivo,
+  cancelarAmpliacion, comprarAmpliacion, gb, leerEspacio, pagarMembresia, PLANES_EN_LINEA, tamano, usd,
+  verificarAmpliacion, verificarMembresia, type Espacio, type MetodoArchivo, type Nivel, type PaqueteArchivo,
+  type PeriodoMembresia,
 } from "@/lib/legal/archivo-api";
 import { genioButton, genioCard, genioField, genioLabel, genioPrimary, genioTitulo } from "@/components/legal/cases/estudio-genio/estilo";
 import m from "@/messages/es/legal-archivo.json";
@@ -61,6 +62,31 @@ export function PlanYAlmacenamiento({ tenantId }: { tenantId: string }) {
 
 function Contenido({ tenantId, e }: { tenantId: string; e: Espacio }) {
   const genio = Object.fromEntries(e.catalogo.estudio_genio.map((p) => [p.paquete, p]));
+  const pl = m.planes;
+  const client = useQueryClient();
+  const enLinea = e.catalogo.metodos_disponibles.includes("stripe");
+  const [periodo, setPeriodo] = useState<PeriodoMembresia>("mensual");
+  const [aviso, setAviso] = useState("");
+  const [error, setError] = useState("");
+  const verificado = useRef(false);
+  useEffect(() => {
+    if (verificado.current || typeof window === "undefined") return;
+    const p = new URLSearchParams(navegadorArchivo.search());
+    const estado = p.get("membresia"), sesion = p.get("session_id");
+    if (!estado) return;
+    verificado.current = true;
+    if (estado !== "ok" || !sesion) { setAviso(pl.pagoCancelado); return; }
+    verificarMembresia(tenantId, sesion).then((r) => {
+      setAviso(r.estado === "activa" ? fill(pl.pagoOk, { plan: r.plan_nombre ?? r.plan }) : pl.pagoPendiente);
+      void client.invalidateQueries({ queryKey: ["legal_archivo", tenantId] });
+    }).catch((err) => setError(errorTexto(err)));
+  }, [tenantId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const pago = useMutation({ mutationFn: (plan: string) => pagarMembresia(tenantId, {
+    plan, periodo, url_retorno: navegadorArchivo.url().split("?")[0].split("#")[0] }) });
+  const contratar = async (plan: string) => {
+    setError(""); setAviso("");
+    try { navegadorArchivo.ir((await pago.mutateAsync(plan)).url); } catch (err) { setError(errorTexto(err)); }
+  };
   return (
     <section aria-labelledby="plan-almacenamiento" className="space-y-6 text-[#17233A]">
       <div>
@@ -83,6 +109,18 @@ function Contenido({ tenantId, e }: { tenantId: string; e: Espacio }) {
       {e.catalogo.planes.length > 0 && (
         <div className="space-y-3">
           <h3 className="font-display text-lg font-semibold">{m.planes.titulo}</h3>
+          {enLinea ? (
+            <fieldset className="flex flex-wrap items-center gap-4 text-sm">
+              <legend className="mb-1 w-full font-medium text-[#3B4558]">{pl.periodo}</legend>
+              {(["mensual", "anual"] as const).map((x) => (
+                <label key={x} className="flex min-h-[40px] items-center gap-2">
+                  <input type="radio" name="periodo-membresia" value={x} checked={periodo === x} onChange={() => setPeriodo(x)} /> {pl[x]}
+                </label>
+              ))}
+            </fieldset>
+          ) : <p className="text-sm text-[#3B4558]">{pl.sinPago}</p>}
+          {aviso && <p role="status" className="text-sm font-medium text-[#2F6B4F]">{aviso}</p>}
+          {error && <p role="alert" className="text-sm font-medium text-[#8E2C3A]">{error}</p>}
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {e.catalogo.planes.map((p) => {
               const actual = p.code === e.plan;
@@ -93,8 +131,8 @@ function Contenido({ tenantId, e }: { tenantId: string; e: Espacio }) {
                     {actual && <span className="rounded-full bg-[#17233A] px-2.5 py-0.5 text-xs font-semibold text-white">{m.planes.actual}</span>}
                   </div>
                   <p className="mt-2 font-display text-[1.75rem] font-semibold leading-none">
-                    {p.precio_usd_mes != null ? usd(p.precio_usd_mes) : "—"}
-                    <span className="text-sm font-normal text-[#6B7385]">{p.a_cotizacion ? ` ${m.planes.cotizacion}` : m.planes.mes}</span>
+                    {p.precio_usd_mes != null ? usd(periodo === "anual" && !p.a_cotizacion ? p.precio_usd_mes * 10 : p.precio_usd_mes) : "—"}
+                    <span className="text-sm font-normal text-[#6B7385]">{p.a_cotizacion ? ` ${m.planes.cotizacion}` : periodo === "anual" ? pl.anio : m.planes.mes}</span>
                   </p>
                   <ul className="mt-4 space-y-1.5 text-sm text-[#3B4558]">
                     <li>{p.usuarios ? fill(m.planes.usuarios, { n: p.usuarios }) : m.planes.usuariosIlimitados}</li>
@@ -106,10 +144,20 @@ function Contenido({ tenantId, e }: { tenantId: string; e: Espacio }) {
                       <p className="mt-0.5 text-[#3B4558]">{fill(m.planes.genioDetalle, { esencial: usd(genio.esencial.precio_usd), completo: usd(genio.completo.precio_usd) })}</p>
                     )}
                   </div>
+                  {!actual && enLinea && PLANES_EN_LINEA.includes(p.code) && !p.a_cotizacion && (
+                    <button type="button" className={`${genioPrimary} mt-4 w-full`} disabled={pago.isPending}
+                      onClick={() => void contratar(p.code)}>
+                      {pago.isPending && pago.variables === p.code ? m.busy : fill(pl.contratar, { plan: p.nombre })}
+                    </button>
+                  )}
+                  {!actual && p.a_cotizacion && (
+                    <a href="mailto:cesar@nadakki.com?subject=Cotizaci%C3%B3n%20plan%20Ilimitado" className={`${genioButton} mt-4 w-full text-center`}>{pl.cotizar}</a>
+                  )}
                 </li>
               );
             })}
           </ul>
+          {enLinea && <p className="text-xs text-[#6B7385]">{pl.terminos}</p>}
           <Link href="/legal/estudio-genio" className={genioPrimary}>{m.planes.genioCta}</Link>
         </div>
       )}
