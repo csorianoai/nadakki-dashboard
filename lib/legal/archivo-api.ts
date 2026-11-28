@@ -72,6 +72,15 @@ export const verificarAmpliacion = (tenantId: string, id: string) =>
 export const cancelarAmpliacion = (tenantId: string, id: string) =>
   post<Ampliacion>(tenantId, `${base}/ampliaciones/${encodeURIComponent(id)}/cancelar`, {});
 
+/** Membresía del Core Legal: pago en línea con Stripe (Esencial, Profesional, Premium). */
+export type PeriodoMembresia = "mensual" | "anual";
+export const PLANES_EN_LINEA = ["legal_esencial", "legal_profesional", "legal_premium"];
+const baseMembresia = "/api/legal/cases/membresia";
+export const pagarMembresia = (tenantId: string, body: { plan: string; periodo: PeriodoMembresia; url_retorno: string }) =>
+  post<{ id: string; url: string }>(tenantId, `${baseMembresia}/checkout`, body);
+export const verificarMembresia = (tenantId: string, session_id: string) =>
+  post<{ estado: "activa" | "pendiente"; plan: string; plan_nombre?: string }>(tenantId, `${baseMembresia}/verificar`, { session_id });
+
 /** 1,5 GB / 320 MB / 12 KB, en español. */
 export function tamano(bytes: number): string {
   const u = [["TB", 1024 ** 4], ["GB", 1024 ** 3], ["MB", 1024 ** 2], ["KB", 1024]] as const;
