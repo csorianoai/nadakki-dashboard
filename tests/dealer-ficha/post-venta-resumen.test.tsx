@@ -97,3 +97,49 @@ test("sin datos legibles: solo el conteo; solo archivados: sin autos activos", a
   expect(screen.getByTestId("dealer-post-sale-anuncios")).toHaveTextContent("Sin autos activos en el inventario.");
   expect(container.textContent).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}-/);
 });
+
+// Cowork 28-nov: en produccion la tarjeta mostraba "N.º BUS-<uuid> · SUPPLIER_PAYMENT_MADE (cash)". Estas son las
+// formas REALES de numero_asiento y descripcion medidas en la base de produccion ese dia.
+const REALES = [
+  { numero_asiento: "BUS-dafc85b0-05f1-48b9-b9c1-3082a50fb3d4", descripcion: "SUPPLIER_PAYMENT_MADE (cash)" },
+  { numero_asiento: "BUS-6b34861c-8d22-4cde-b7e6-74337b0e17a7", descripcion: "VEHICLE_COST_RECORDED" },
+  { numero_asiento: "BUS-608dd0ef-93c9-415f-b302-08c200aa1b99", descripcion: "CUSTOMER_PAYMENT_RECEIVED (bank)" },
+  { numero_asiento: "BUS-11112222-3333-4444-8555-666677778888", descripcion: "VEHICLE_SOLD" },
+  { numero_asiento: "BUS-aaaabbbb-3333-4444-8555-666677778888", descripcion: "SALE_COMMISSION_RECORDED (accrual)" },
+  { numero_asiento: "BUS-ccccdddd-3333-4444-8555-666677778888", descripcion: "SALE_COMMISSION_PAID (bank)" },
+  {
+    numero_asiento: "CONTRA-BUS-a097937f-ad97-4fe0-ad10-4f21734d3465",
+    descripcion: "CONTRAASIENTO limpieza QA de BUS-a097937f-ad97-4fe0-ad10-4f21734d3465 (marca)",
+  },
+  { numero_asiento: "AST-000012", descripcion: "Ajuste de caja" },
+  { numero_asiento: "BUS-eeeeffff-3333-4444-8555-666677778888", descripcion: "OTRO_EVENTO_NUEVO" },
+].map((r, i) => ({ id: uuid(500 + i), status: "posted", fecha_asiento: "2026-11-28", ...r }));
+
+test("con los asientos reales de produccion no se ve ningun codigo ni uuid", () => {
+  const asientos = REALES.map(parsePostSaleAsiento).filter((a) => a != null);
+  const { ultimos } = resumenAsientos(asientos, REALES.length);
+  expect(ultimos).toEqual([
+    "28/11/2026 · Pago al vendedor del auto (efectivo)",
+    "28/11/2026 · Compra de un auto (costo)",
+    "28/11/2026 · Cobro al comprador (banco o transferencia)",
+    "28/11/2026 · Venta de un auto",
+    "28/11/2026 · Comisión de venta a pagar",
+    "28/11/2026 · Pago de comisión de venta (banco o transferencia)",
+    "28/11/2026 · Anulación de un asiento anterior",
+    "28/11/2026 · N.º AST-000012 · Ajuste de caja",
+    "28/11/2026 · Movimiento contable",
+  ]);
+  for (const l of ultimos) {
+    expect(l).not.toMatch(/BUS-|[A-Z]{3,}_[A-Z]/);
+    expect(l).not.toMatch(/[0-9a-f]{8}-[0-9a-f]{4}/);
+  }
+});
+
+test("la tarjeta en pantalla con asientos reales: palabras, sin codigos", async () => {
+  red(REALES, AUTOS);
+  montar();
+  const contable = await screen.findByTestId("dealer-post-sale-contable-resumen");
+  expect(contable).toHaveTextContent("9 asientos registrados. Últimos:");
+  expect(contable).toHaveTextContent("Pago al vendedor del auto (efectivo)");
+  expect(contable.textContent).not.toMatch(/BUS-|SUPPLIER_PAYMENT_MADE|VEHICLE_/);
+});

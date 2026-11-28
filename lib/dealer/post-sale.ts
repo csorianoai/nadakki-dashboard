@@ -49,14 +49,52 @@ export function fechaCorta(iso: string | null): string | null {
 }
 
 /**
- * Resumenes legibles de la tarjeta "Tras una venta" (Cowork 26-nov): antes se listaban 134 lineas "<uuid> · posted"
- * y 25 "<uuid> · archivado". Nunca se muestra un id crudo: una fila sin dato legible no se lista, solo se cuenta.
+ * Lo que el bus contable guarda en descripcion es un codigo de evento con la forma de pago entre parentesis
+ * (medido en produccion el 28-nov: VEHICLE_COST_RECORDED, VEHICLE_SOLD, SUPPLIER_PAYMENT_MADE (bank|cash),
+ * CUSTOMER_PAYMENT_RECEIVED (bank|cash), SALE_COMMISSION_RECORDED (accrual), SALE_COMMISSION_PAID (bank) y
+ * "CONTRAASIENTO ... de BUS-<uuid> (...)"). Aca se traduce a palabras.
+ */
+const EVENTO_ASIENTO: Record<string, string> = {
+  VEHICLE_COST_RECORDED: "Compra de un auto (costo)",
+  VEHICLE_SOLD: "Venta de un auto",
+  SUPPLIER_PAYMENT_MADE: "Pago al vendedor del auto",
+  CUSTOMER_PAYMENT_RECEIVED: "Cobro al comprador",
+  SALE_COMMISSION_RECORDED: "Comisión de venta a pagar",
+  SALE_COMMISSION_PAID: "Pago de comisión de venta",
+};
+const FORMA_PAGO: Record<string, string> = { cash: "efectivo", bank: "banco o transferencia" };
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i;
+
+/** Texto legible de un asiento: nunca un codigo en mayusculas ni un uuid. null si no queda nada que mostrar. */
+export function textoAsiento(descripcion: string | null): string | null {
+  const d = (descripcion ?? "").trim();
+  if (!d) return null;
+  if (/^CONTRAASIENTO\b/i.test(d)) return "Anulación de un asiento anterior";
+  const m = /^([A-Z][A-Z_]+)(?:\s*\((\w+)\))?$/.exec(d);
+  if (m) {
+    const base = EVENTO_ASIENTO[m[1]] ?? "Movimiento contable";
+    const forma = m[2] ? FORMA_PAGO[m[2].toLowerCase()] : undefined;
+    return forma ? `${base} (${forma})` : base;
+  }
+  return UUID.test(d) ? d.replace(new RegExp(UUID.source, "gi"), "").replace(/\s{2,}/g, " ").trim() || null : d;
+}
+
+/** El numero solo se muestra si es de la serie manual (AST-000123); los BUS-<uuid> son internos. */
+function numeroVisible(numero: string | null): string | null {
+  if (!numero || UUID.test(numero) || /^(CONTRA-)?BUS-/i.test(numero)) return null;
+  return numero;
+}
+
+/**
+ * Resumenes legibles de la tarjeta "Tras una venta" (Cowork 26 y 28-nov): nunca un id crudo ni un codigo de evento;
+ * una fila sin dato legible no se lista, solo se cuenta.
  */
 export function resumenAsientos(asientos: PostSaleAsiento[], max = 3): { total: number; ultimos: string[] } {
   const ultimos: string[] = [];
   for (const a of asientos) {
     if (ultimos.length >= max) break;
-    const legible = [a.numero ? `N.º ${a.numero}` : null, a.descripcion].filter(Boolean);
+    const numero = numeroVisible(a.numero);
+    const legible = [numero ? `N.º ${numero}` : null, textoAsiento(a.descripcion)].filter(Boolean);
     if (legible.length === 0) continue;
     ultimos.push([fechaCorta(a.fecha), ...legible].filter(Boolean).join(" · "));
   }
