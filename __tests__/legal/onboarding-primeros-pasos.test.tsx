@@ -1,6 +1,7 @@
 /**
- * Primeros pasos del despacho (motor de onboarding, spec v1 D filas 8 y 9): la tarjeta va en línea en el layout de
- * /legal/* y las pantallas que cambian el avance emiten nadakki:progreso con motivo "legal.<evento>".
+ * Primeros pasos del despacho (motor de onboarding, spec v1 D filas 8 y 9): la tarjeta va en línea dentro de Mi
+ * despacho (/legal), no en el layout ni flotando (abajo a la derecha está el botón Ayuda), y las pantallas que cambian
+ * el avance emiten nadakki:progreso con motivo "legal.<evento>".
  */
 import React from "react";
 import { readFileSync } from "fs";
@@ -21,21 +22,12 @@ jest.mock("@/lib/auth/token-storage", () => ({
 }));
 let ruta = "/legal/cases";
 jest.mock("next/navigation", () => ({ usePathname: () => ruta, useRouter: () => ({ push: jest.fn() }) }));
-jest.mock("geist/font/sans", () => ({ GeistSans: { className: "geist" } }));
-const pasa = ({ children }: { children?: React.ReactNode }) => <>{children}</>;
-const nada = () => null;
-jest.mock("@/components/credit-hub/system/CHTenantGuard", () => ({ CHTenantGuard: pasa }));
-jest.mock("@/components/credit-hub/system/CreditHubI18nBootstrap", () => ({ CreditHubI18nBootstrap: nada }));
-jest.mock("@/components/legal/DeadlineNotificationBanner", () => ({ DeadlineNotificationBanner: nada }));
-jest.mock("@/components/legal/DemoBannerStrong", () => ({ DemoBannerStrong: nada }));
-jest.mock("@/components/legal/LegalCoreShell", () => ({ LegalCoreShell: pasa }));
-jest.mock("@/components/legal/LegalAvisoInicial", () => ({ LegalAvisoInicial: nada }));
-jest.mock("@/app/providers/DisasterModeProvider", () => ({ DisasterModeProvider: pasa, useDisasterLevel: () => "NORMAL" }));
-jest.mock("@/components/forge/ui/Toast", () => ({ ForgeToaster: nada }));
-jest.mock("@/lib/feature-gating/ModuleGate", () => ({ ModuleGate: pasa }));
-jest.mock("@/lib/credit-hub/hooks/useTenant", () => ({ useTenant: () => ({ tenantSlug: "despacho" }) }));
+jest.mock("@/components/legal/LegalHomeContent", () => ({ __esModule: true, default: () => <p>contenido</p> }));
+jest.mock("@/hooks/useExecuteLegalTask", () => ({
+  LegalTaskExecuteProvider: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+}));
 
-const { LegalLayoutClient } = require("@/app/(forge)/legal/LegalLayoutClient");
+const MiDespacho = require("@/app/(forge)/legal/page").default;
 
 const fetchMock = apiFetch as jest.Mock;
 const http = (status: number, body: unknown) =>
@@ -59,11 +51,11 @@ beforeEach(() => {
 });
 afterEach(() => window.removeEventListener(EVENTO_PROGRESO, oir));
 
-describe("tarjeta en el layout de /legal", () => {
-  it("en /legal/* se ve en línea, arriba del contenido, con el GET del core legal", async () => {
-    ruta = "/legal/cases";
+describe("tarjeta en Mi despacho (/legal)", () => {
+  it("se ve en línea, arriba del contenido, con el GET del core legal", async () => {
+    ruta = "/legal";
     fetchMock.mockResolvedValue(http(200, conPasos));
-    render(<LegalLayoutClient><p>contenido</p></LegalLayoutClient>);
+    wrap(<MiDespacho />);
     const tarjeta = await screen.findByRole("region", { name: /primeros pasos/i });
     expect(fetchMock).toHaveBeenCalledWith("/api/v1/onboarding/legal/primeros-pasos", { method: "GET" });
     expect(tarjeta).toHaveTextContent("Primeros pasos: 1 de 5");
@@ -76,20 +68,16 @@ describe("tarjeta en el layout de /legal", () => {
   it("con 404 CORE_NO_ACTIVO no se muestra", async () => {
     ruta = "/legal";
     fetchMock.mockResolvedValue(http(404, { detail: "CORE_NO_ACTIVO" }));
-    render(<LegalLayoutClient><p>contenido</p></LegalLayoutClient>);
+    wrap(<MiDespacho />);
     await waitFor(() => expect(fetchMock).toHaveBeenCalled());
     await act(async () => { for (let i = 0; i < 6; i++) await Promise.resolve(); });
     expect(screen.queryByRole("region", { name: /primeros pasos/i })).toBeNull();
     expect(screen.getByText("contenido")).toBeInTheDocument();
   });
 
-  it("en la investigación a pantalla completa no se monta", async () => {
-    ruta = "/legal/research";
-    fetchMock.mockResolvedValue(http(200, conPasos));
-    render(<LegalLayoutClient><p>contenido</p></LegalLayoutClient>);
-    await act(async () => { await Promise.resolve(); });
-    expect(fetchMock).not.toHaveBeenCalled();
-    expect(screen.queryByRole("region", { name: /primeros pasos/i })).toBeNull();
+  it("el layout de /legal/* no la monta (el resto de las pantallas y la investigación quedan como estaban)", () => {
+    const src = readFileSync(join(process.cwd(), "app/(forge)/legal/LegalLayoutClient.tsx"), "utf8");
+    expect(src).not.toContain("BienvenidaPrimerosPasos");
   });
 });
 
