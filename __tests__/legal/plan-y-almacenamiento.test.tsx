@@ -31,6 +31,34 @@ const envolver = (ui: React.ReactNode) => render(<QueryClientProvider client={ne
 afterEach(() => jest.restoreAllMocks());
 
 describe("Plan y almacenamiento", () => {
+  beforeEach(() => { jest.spyOn(api, "leerPruebaMembresia").mockResolvedValue(null); });
+
+  it("en prueba gratis dice cuántos días quedan y deja contratar también su plan", async () => {
+    jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(1 * GB, "ok"));
+    jest.spyOn(api, "leerPruebaMembresia").mockResolvedValue({ vence: "2026-12-12T20:00:00+00:00", dias_restantes: 9, vencida: false });
+    envolver(<PlanYAlmacenamiento tenantId="t" />);
+    expect(await screen.findByText(/te quedan 9 días/)).toBeTruthy();
+    expect(screen.getByText("En prueba")).toBeTruthy();
+    expect(screen.queryByText("Su plan")).toBeNull();
+    expect(screen.getByRole("button", { name: "Contratar Profesional" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Contratar Esencial" })).toBeTruthy();
+  });
+
+  it("el último día lo dice", async () => {
+    jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(1 * GB, "ok"));
+    jest.spyOn(api, "leerPruebaMembresia").mockResolvedValue({ vence: "2026-12-12T20:00:00+00:00", dias_restantes: 1, vencida: false });
+    envolver(<PlanYAlmacenamiento tenantId="t" />);
+    expect(await screen.findByText(/hoy es el último día/)).toBeTruthy();
+  });
+
+  it("prueba vencida: lo avisa y ofrece contratar", async () => {
+    jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(1 * GB, "ok"));
+    jest.spyOn(api, "leerPruebaMembresia").mockResolvedValue({ vence: "2026-11-20T20:00:00+00:00", dias_restantes: 0, vencida: true });
+    envolver(<PlanYAlmacenamiento tenantId="t" />);
+    expect((await screen.findByRole("alert")).textContent).toMatch(/Tu prueba gratis terminó/);
+    expect(screen.getByRole("button", { name: "Contratar Profesional" })).toBeTruthy();
+  });
+
   it("muestra el uso, el plan actual y las cuatro membresías con el Estudio Genio en todas", async () => {
     jest.spyOn(api, "leerEspacio").mockResolvedValue(espacio(12 * GB, "ok"));
     envolver(<PlanYAlmacenamiento tenantId="t" />);

@@ -36,7 +36,11 @@
     "pagoOk": "Pago recibido. Su despacho ya tiene el plan {plan}.",
     "pagoPendiente": "Stripe aún no confirma el pago. Recargue esta página en unos minutos.",
     "pagoCancelado": "No se completó el pago. Su plan no cambió.",
-    "terminos": "Al contratar acepta los Términos de Servicio de Nadakki."
+    "terminos": "Al contratar acepta los Términos de Servicio de Nadakki.",
+    "enPrueba": "En prueba",
+    "pruebaQuedan": "Prueba gratis: te quedan {dias} días (vence el {fecha}). Sin tarjeta: al terminar no se cobra nada. Elige un plan para seguir usando el Core Legal.",
+    "pruebaUltimoDia": "Prueba gratis: hoy es el último día. Elige un plan para seguir usando el Core Legal.",
+    "pruebaVencida": "Tu prueba gratis terminó el {fecha}. Tus expedientes siguen guardados: elige un plan para volver a usarlos."
   },
   "ampliar": {
     "titulo": "Ampliar el archivo",
