@@ -11,6 +11,25 @@ import {
   type Miembro,
   type ResultadoInvitacion,
 } from "./equipo-api";
+import { CONFIG_CORES } from "@/lib/agents/onboarding/cores";
+import { avisarProgreso } from "@/lib/agents/onboarding/progreso";
+
+/**
+ * Cowork 28-nov: al desactivar o reactivar un vendedor, la guia de primeros pasos de Autos seguia mostrando el dato
+ * guardado en la pestana ("6 de 6, vendedores: 2") hasta abrir otra pestana. Cambiar el equipo cambia el paso
+ * "usuarios": se olvida lo guardado (dato y marca de cerrada, para que un paso que vuelve a quedar pendiente se vea)
+ * y se avisa a las tarjetas montadas para que vuelvan a pedir.
+ */
+export function avisarCambioDeEquipo(): void {
+  const cfg = CONFIG_CORES.autos;
+  try {
+    window.sessionStorage.removeItem(cfg.claveDatos(""));
+    window.sessionStorage.removeItem(cfg.claveCerrada(""));
+  } catch {
+    /* almacenamiento bloqueado: no hay nada guardado que olvidar */
+  }
+  avisarProgreso("equipo-cambiado");
+}
 
 const BTN = "rounded-md border border-nk-border px-3 py-1.5 text-sm text-nk-fg disabled:opacity-50";
 
@@ -60,6 +79,7 @@ export function EquipoPantalla() {
       const r = await invitarVendedor(email);
       setResultado(r);
       setEmail("");
+      if (r.status !== "already_member") avisarCambioDeEquipo();
       void cargar();
     } catch (e) {
       setError(mensajeError(e));
@@ -77,6 +97,7 @@ export function EquipoPantalla() {
       await desactivarMiembro(m.user_id);
       setAviso(`${m.email} quedó desactivado. Ya no puede entrar.`);
       setAConfirmar(null);
+      avisarCambioDeEquipo();
       void cargar();
     } catch (e) {
       setError(mensajeError(e));
