@@ -4,9 +4,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { legalCaughtErrorToSpanish } from "@/lib/legal/api-error-es";
 import {
-  cancelarAmpliacion, comprarAmpliacion, gb, leerEspacio, pagarMembresia, PLANES_EN_LINEA, tamano, usd,
+  cancelarAmpliacion, comprarAmpliacion, gb, leerEspacio, leerPruebaMembresia, pagarMembresia, PLANES_EN_LINEA, tamano, usd,
   verificarAmpliacion, verificarMembresia, type Espacio, type MetodoArchivo, type Nivel, type PaqueteArchivo,
-  type PeriodoMembresia,
+  type PeriodoMembresia, type PruebaMembresia,
 } from "@/lib/legal/archivo-api";
 import { genioButton, genioCard, genioField, genioLabel, genioPrimary, genioTitulo } from "@/components/legal/cases/estudio-genio/estilo";
 import m from "@/messages/es/legal-archivo.json";
@@ -46,6 +46,23 @@ export function BarraEspacio({ e }: { e: Pick<Espacio, "usado_bytes" | "total_by
   );
 }
 
+const fechaCorta = (iso: string) =>
+  new Date(iso).toLocaleDateString("es-DO", { day: "numeric", month: "long", year: "numeric" });
+
+/** Aviso de la prueba gratis: días que quedan o que ya terminó. */
+export function AvisoPrueba({ p }: { p: PruebaMembresia }) {
+  const pl = m.planes;
+  const texto = p.vencida ? fill(pl.pruebaVencida, { fecha: fechaCorta(p.vence) })
+    : p.dias_restantes <= 1 ? pl.pruebaUltimoDia
+    : fill(pl.pruebaQuedan, { dias: p.dias_restantes, fecha: fechaCorta(p.vence) });
+  return (
+    <p role={p.vencida ? "alert" : "status"}
+      className={`rounded-xl border px-4 py-3 text-sm font-medium ${p.vencida ? "border-[#8E2C3A]/40 bg-[#FBEFF1] text-[#8E2C3A]" : "border-[#B58A3C]/40 bg-[#FBF5E8] text-[#6B4F1D]"}`}>
+      {texto}
+    </p>
+  );
+}
+
 /** Configuración → Plan y almacenamiento: uso, membresías (con el Estudio Genio en todas) y ampliaciones. */
 export function PlanYAlmacenamiento({ tenantId }: { tenantId: string }) {
   const q = useEspacio(tenantId);
@@ -65,6 +82,9 @@ function Contenido({ tenantId, e }: { tenantId: string; e: Espacio }) {
   const pl = m.planes;
   const client = useQueryClient();
   const enLinea = e.catalogo.metodos_disponibles.includes("stripe");
+  // En prueba el plan es Profesional pero no está pagado: se puede contratar cualquier plan, también Profesional.
+  const prueba = useQuery({ queryKey: ["legal_membresia_prueba", tenantId], queryFn: () => leerPruebaMembresia(tenantId),
+    enabled: Boolean(tenantId), retry: false }).data ?? null;
   const [periodo, setPeriodo] = useState<PeriodoMembresia>("mensual");
   const [aviso, setAviso] = useState("");
   const [error, setError] = useState("");
@@ -93,6 +113,8 @@ function Contenido({ tenantId, e }: { tenantId: string; e: Espacio }) {
         <h2 id="plan-almacenamiento" className={genioTitulo}>{m.titulo}</h2>
         <p className="mt-1 max-w-3xl text-sm text-[#3B4558]">{m.ayuda}</p>
       </div>
+
+      {prueba && <AvisoPrueba p={prueba} />}
 
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_400px] [&>*]:min-w-0">
         <div className={`${genioCard} space-y-5`}>
@@ -123,12 +145,14 @@ function Contenido({ tenantId, e }: { tenantId: string; e: Espacio }) {
           {error && <p role="alert" className="text-sm font-medium text-[#8E2C3A]">{error}</p>}
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {e.catalogo.planes.map((p) => {
-              const actual = p.code === e.plan;
+              const actual = p.code === e.plan && !prueba;
+              const enPrueba = p.code === e.plan && Boolean(prueba);
               return (
-                <li key={p.code} className={`flex flex-col rounded-2xl border bg-white p-5 ${actual ? "border-[#B58A3C] ring-2 ring-[#B58A3C]/40" : "border-[#E3E7EE]"}`}>
+                <li key={p.code} className={`flex flex-col rounded-2xl border bg-white p-5 ${actual || enPrueba ? "border-[#B58A3C] ring-2 ring-[#B58A3C]/40" : "border-[#E3E7EE]"}`}>
                   <div className="flex items-baseline justify-between gap-2">
                     <p className="font-semibold text-[#8A6A2C]">{p.nombre}</p>
                     {actual && <span className="rounded-full bg-[#17233A] px-2.5 py-0.5 text-xs font-semibold text-white">{m.planes.actual}</span>}
+                    {enPrueba && <span className="rounded-full bg-[#B58A3C] px-2.5 py-0.5 text-xs font-semibold text-white">{pl.enPrueba}</span>}
                   </div>
                   <p className="mt-2 font-display text-[1.75rem] font-semibold leading-none">
                     {p.precio_usd_mes != null ? usd(periodo === "anual" && !p.a_cotizacion ? p.precio_usd_mes * 10 : p.precio_usd_mes) : "—"}

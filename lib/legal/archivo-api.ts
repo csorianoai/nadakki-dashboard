@@ -78,6 +78,14 @@ export const PLANES_EN_LINEA = ["legal_esencial", "legal_profesional", "legal_pr
 const baseMembresia = "/api/legal/cases/membresia";
 export const pagarMembresia = (tenantId: string, body: { plan: string; periodo: PeriodoMembresia; url_retorno: string }) =>
   post<{ id: string; url: string }>(tenantId, `${baseMembresia}/checkout`, body);
+/** Prueba gratis de 14 días: null si el despacho no está en prueba. */
+export type PruebaMembresia = { vence: string; dias_restantes: number; vencida: boolean };
+export async function leerPruebaMembresia(tenantId: string): Promise<PruebaMembresia | null> {
+  const res = await apiFetch(`${baseMembresia}/estado`, { headers: headers(tenantId) });
+  const raw = await readLegalJson<{ prueba?: PruebaMembresia | null }>(res, m.error);
+  const p = raw?.prueba;
+  return p && typeof p.dias_restantes === "number" && typeof p.vence === "string" ? p : null;
+}
 export const verificarMembresia = (tenantId: string, session_id: string) =>
   post<{ estado: "activa" | "pendiente"; plan: string; plan_nombre?: string }>(tenantId, `${baseMembresia}/verificar`, { session_id });
 
