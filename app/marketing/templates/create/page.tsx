@@ -6,6 +6,13 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { useTenant } from "@/contexts/TenantContext";
 import { MARKETING_ENDPOINTS } from "@/lib/api/endpoints";
+import { tokenStorage } from "@/lib/auth/token-storage";
+
+/** D03: toda llamada a /api lleva la sesión; el middleware del panel y el backend exigen Authorization (antes 401). */
+function authHeader(): Record<string, string> {
+  const jwt = tokenStorage.getAccessToken();
+  return jwt ? { Authorization: `Bearer ${jwt}` } : {};
+}
 
 export default function CreateTemplatePage() {
   const router = useRouter();
@@ -40,7 +47,7 @@ export default function CreateTemplatePage() {
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-Tenant-ID": tenantId.trim(),
+            "X-Tenant-ID": tenantId.trim(), ...authHeader()
           },
           body: JSON.stringify({
             name: name.trim(),

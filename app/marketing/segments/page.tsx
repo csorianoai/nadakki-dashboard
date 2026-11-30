@@ -17,6 +17,13 @@ import MarketingSegmentsLiveBanner from "@/components/marketing/MarketingSegment
 import type { FetchSource } from "@/lib/api/client";
 import { normalizeMarketingSegmentsList } from "@/lib/api/marketing";
 import { MARKETING_ENDPOINTS } from "@/lib/api/endpoints";
+import { tokenStorage } from "@/lib/auth/token-storage";
+
+/** D03: toda llamada a /api lleva la sesión; el middleware del panel y el backend exigen Authorization (antes 401). */
+function authHeader(): Record<string, string> {
+  const jwt = tokenStorage.getAccessToken();
+  return jwt ? { Authorization: `Bearer ${jwt}` } : {};
+}
 
 // ***************************************
 // TYPES & INTERFACES
@@ -436,7 +443,7 @@ export default function SegmentsPage() {
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-Tenant-ID": tenantId.trim(),
+            "X-Tenant-ID": tenantId.trim(), ...authHeader()
           },
         });
         if (res.status === 429) {
@@ -589,7 +596,7 @@ export default function SegmentsPage() {
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-Tenant-ID": tid,
+            "X-Tenant-ID": tid, ...authHeader()
           },
           body: JSON.stringify({
             name: segmentName.trim(),
@@ -616,7 +623,7 @@ export default function SegmentsPage() {
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-Tenant-ID": tid,
+            "X-Tenant-ID": tid, ...authHeader()
           },
           body: JSON.stringify({
             name: segmentName.trim(),
@@ -690,7 +697,7 @@ export default function SegmentsPage() {
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
-          "X-Tenant-ID": tenantId.trim(),
+          "X-Tenant-ID": tenantId.trim(), ...authHeader()
         },
       });
       const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
@@ -718,7 +725,7 @@ export default function SegmentsPage() {
         headers: {
           Accept: "application/json",
           "Content-Type": "application/json",
-          "X-Tenant-ID": tenantId.trim(),
+          "X-Tenant-ID": tenantId.trim(), ...authHeader()
         },
       });
       const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;

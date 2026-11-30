@@ -9,6 +9,13 @@ import GlassCard from "@/components/ui/GlassCard";
 import StatCard from "@/components/ui/StatCard";
 import StatusBadge from "@/components/ui/StatusBadge";
 import { useTenant } from "@/contexts/TenantContext";
+import { tokenStorage } from "@/lib/auth/token-storage";
+
+/** D03: toda llamada a /api lleva la sesión; el middleware del panel y el backend exigen Authorization (antes 401). */
+function authHeader(): Record<string, string> {
+  const jwt = tokenStorage.getAccessToken();
+  return jwt ? { Authorization: `Bearer ${jwt}` } : {};
+}
 
 interface AgentDetails {
   id: string;
@@ -38,7 +45,7 @@ export default function AgentDetailPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${API_URL}/api/catalog?module=marketing&limit=300`);
+      const res = await fetch(`${API_URL}/api/v1/marketing/agents?limit=200`, { headers: { Accept: "application/json", ...authHeader() } });
       if (!res.ok) throw new Error("Error en la API");
       const data = await res.json();
       const agents = data.data?.agents || data.agents || [];
@@ -76,7 +83,7 @@ export default function AgentDetailPage() {
     try {
       const res = await fetch(`${API_URL}/api/v1/agents/${agentId}/execute`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Tenant-ID": tenantId },
+        headers: { "Content-Type": "application/json", "X-Tenant-ID": tenantId, ...authHeader() },
         body: JSON.stringify({ payload: { test: true }, dry_run: false }),
       });
       if (!res.ok) {

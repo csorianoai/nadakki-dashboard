@@ -27,6 +27,13 @@ import {
 } from "recharts";
 import NavigationBar from "@/components/ui/NavigationBar";
 import GlassCard from "@/components/ui/GlassCard";
+import { tokenStorage } from "@/lib/auth/token-storage";
+
+/** D03: toda llamada a /api lleva la sesión; el middleware del panel y el backend exigen Authorization (antes 401). */
+function authHeader(): Record<string, string> {
+  const jwt = tokenStorage.getAccessToken();
+  return jwt ? { Authorization: `Bearer ${jwt}` } : {};
+}
 import { useTenant } from "@/contexts/TenantContext";
 
 type MetricBlock = { current?: number; previous?: number; change?: number; trend?: string };
@@ -104,7 +111,7 @@ export default function AnalyticsPage() {
     try {
       const [ovRes, perfRes] = await Promise.all([
         fetch(`/analytics/overview?${qs.toString()}`, {
-          headers: { Accept: "application/json", "X-Tenant-ID": tenantId },
+          headers: { Accept: "application/json", "X-Tenant-ID": tenantId, ...authHeader() },
         }),
         fetch(
           `/analytics/performance?${new URLSearchParams({
@@ -112,7 +119,7 @@ export default function AnalyticsPage() {
             period: dateRange,
             metric: "sessions",
           }).toString()}`,
-          { headers: { Accept: "application/json", "X-Tenant-ID": tenantId } }
+          { headers: { Accept: "application/json", "X-Tenant-ID": tenantId, ...authHeader() } }
         ),
       ]);
       if (!ovRes.ok) {
