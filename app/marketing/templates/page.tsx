@@ -18,6 +18,13 @@ import { useTenant } from "@/contexts/TenantContext";
 import type { FetchSource } from "@/lib/api/client";
 import { normalizeMarketingTemplates } from "@/lib/api/marketing";
 import { MARKETING_ENDPOINTS } from "@/lib/api/endpoints";
+import { tokenStorage } from "@/lib/auth/token-storage";
+
+/** D03: toda llamada a /api lleva la sesión; el middleware del panel y el backend exigen Authorization (antes 401). */
+function authHeader(): Record<string, string> {
+  const jwt = tokenStorage.getAccessToken();
+  return jwt ? { Authorization: `Bearer ${jwt}` } : {};
+}
 import { DataSourceBadge } from "@/components/ui/DataSourceBadge";
 
 const OBJECTIVES = [
@@ -104,7 +111,7 @@ export default function TemplatesPage() {
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-Tenant-ID": tenantId.trim(),
+            "X-Tenant-ID": tenantId.trim(), ...authHeader()
           },
         });
         if (res.status === 429) {
@@ -185,7 +192,7 @@ export default function TemplatesPage() {
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-Tenant-ID": tenantId.trim(),
+            "X-Tenant-ID": tenantId.trim(), ...authHeader()
           },
           body: JSON.stringify({
             objective: formObjective,
@@ -278,7 +285,7 @@ export default function TemplatesPage() {
           headers: {
             Accept: "application/json",
             "Content-Type": "application/json",
-            "X-Tenant-ID": tenantId.trim(),
+            "X-Tenant-ID": tenantId.trim(), ...authHeader()
           },
           body: JSON.stringify({
             name: editName.trim(),
@@ -331,7 +338,7 @@ export default function TemplatesPage() {
         method: "DELETE",
         headers: {
           Accept: "application/json",
-          "X-Tenant-ID": tenantId.trim(),
+          "X-Tenant-ID": tenantId.trim(), ...authHeader()
         },
       });
       const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;

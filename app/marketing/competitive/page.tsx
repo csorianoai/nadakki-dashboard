@@ -2,6 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { useTenant } from "@/contexts/TenantContext";
+import { tokenStorage } from "@/lib/auth/token-storage";
+
+/** D03: toda llamada a /api lleva la sesión; el middleware del panel y el backend exigen Authorization (antes 401). */
+function authHeader(): Record<string, string> {
+  const jwt = tokenStorage.getAccessToken();
+  return jwt ? { Authorization: `Bearer ${jwt}` } : {};
+}
 
 interface Agent { id: string; name: string; category: string; }
 /** Same-origin; proxied via next.config rewrites */
@@ -16,7 +23,7 @@ export default function MarketingcompetitivePage() {
   const [showModal, setShowModal] = useState(false);
 
   useEffect(() => {
-    fetch(`${API_URL}/api/catalog/marketing/agents`)
+    fetch(`${API_URL}/api/v1/marketing/agents?limit=200`, { headers: { Accept: "application/json", ...authHeader() } })
       .then((res) => res.json())
       .then((raw) => {
         const data = raw.data || raw;
@@ -38,7 +45,7 @@ export default function MarketingcompetitivePage() {
     try {
       const response = await fetch(`${API_URL}/api/v1/agents/${agentId}/execute`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Tenant-ID": tenantId },
+        headers: { "Content-Type": "application/json", "X-Tenant-ID": tenantId, ...authHeader() },
         body: JSON.stringify({ payload: { test: true }, dry_run: false }),
       });
       if (!response.ok) {
