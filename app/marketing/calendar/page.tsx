@@ -13,6 +13,7 @@ import {
   RefreshCw,
   Loader2,
 } from "lucide-react";
+import Link from "next/link";
 import NavigationBar from "@/components/ui/NavigationBar";
 import GlassCard from "@/components/ui/GlassCard";
 import { DataSourceBadge } from "@/components/ui/DataSourceBadge";
@@ -160,6 +161,9 @@ export default function MarketingCalendarPage() {
       <NavigationBar backHref="/marketing">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-sm text-gray-400">Calendario de campañas</span>
+          <Link href="/marketing/calendar/aprobaciones" className="text-sm px-3 py-1 rounded-lg bg-emerald-600/80 text-white hover:bg-emerald-600">
+            Aprobar publicaciones
+          </Link>
           <DataSourceBadge source={source} error={error} />
         </div>
       </NavigationBar>
