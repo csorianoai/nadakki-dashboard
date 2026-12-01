@@ -1,321 +1,289 @@
 "use client";
-
-import { useCallback, useEffect, useState } from "react";
+/**
+ * Lanzamiento con UNA instrucción (D06, cierre funcional de Marketing 30-nov-2026).
+ * Consume POST /api/v1/marketing/launch (A02) y GET/POST /api/v1/marketing/autopilot/actions (M07A).
+ * Todo llega como borrador: nada se publica ni se gasta sin la aprobación de una persona. "Aprobar" una acción
+ * solo la marca aprobada; NO la ejecuta. Las publicaciones se aprueban en la cola de aprobación (D02).
+ */
+import { useCallback, useState } from "react";
 import Link from "next/link";
-import { Activity, ExternalLink, Loader2, Play, RefreshCw } from "lucide-react";
+import { Loader2, Rocket, Check } from "lucide-react";
 import NavigationBar from "@/components/ui/NavigationBar";
 import GlassCard from "@/components/ui/GlassCard";
 import { useTenant } from "@/contexts/TenantContext";
-import {
-  fetchMarketingJourneyRuns,
-  fetchMarketingJourneys,
-  runMarketingJourney,
-} from "@/lib/api/marketing";
+import { tokenStorage } from "@/lib/auth/token-storage";
+import EjecutarJourney from "./EjecutarJourney";
 
-function summarizeRun(data: Record<string, unknown> | null): string {
-  if (!data || Object.keys(data).length === 0) return "Sin cuerpo en la respuesta.";
-  const status = data.status ?? data.state ?? data.result;
-  const message = data.message ?? data.detail;
-  const id = data.run_id ?? data.id ?? data.execution_id;
-  const parts: string[] = [];
-  if (status != null) parts.push(`Estado: ${String(status)}`);
-  if (message != null) parts.push(String(message));
-  if (id != null) parts.push(`ID: ${String(id)}`);
-  return parts.length ? parts.join(" · ") : JSON.stringify(data).slice(0, 400);
+const COLA = "/marketing/calendar/aprobaciones";
+const BASE = "/api/v1/marketing";
+
+interface Pieza { texto?: string; titulo?: string; id?: string; dia?: number; status?: string; publish_at?: string }
+interface Paso { paso: string; estado: string; motivo: string }
+interface Accion { action_id: string; action_type: string; reason?: string; status: string; parameters?: Record<string, unknown> }
+interface Lanzamiento {
+  launch_id?: string; status: string; campaign_id?: string; fuentes?: string[];
+  nada_publicado?: boolean; nada_gastado?: boolean;
+  estrategia?: Record<string, unknown>;
+  publicaciones?: Pieza[]; anuncios?: Pieza[]; invitaciones?: Pieza[];
+  presupuesto?: { kind?: string; provider?: string; amount?: number; currency?: string; origen?: string };
+  seguimiento_leads?: { activo?: boolean; leads?: number; con_seguimiento?: number; origen?: string };
+  medicion?: { leads?: { total?: number; origin?: string } };
+  pasos?: Paso[];
+}
+
+const ESTADO_LANZ: Record<string, string> = {
+  succeeded: "Borradores listos para aprobar",
+  REVIEW_REQUIRED: "Requiere revisión",
+  failed: "Falló",
+};
+const ESTADO_ACCION: Record<string, string> = { proposed: "Propuesta", approved: "Aprobada", rejected: "Rechazada", executed: "Ejecutada", rolled_back: "Revertida" };
+const MENSAJES: Record<string, string> = {
+  marketing_role_required: "Tu usuario no tiene un rol de Marketing (editor o aprobador). Pide a un administrador que te lo asigne.",
+  instruccion_required: "Escribe una instrucción.",
+  user_not_marketing_approver: "No eres aprobador de Marketing en este tenant. Pide a un administrador que te designe.",
+  action_not_found: "La acción ya no existe.",
+};
+
+function cabeceras(): Record<string, string> {
+  const h: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json" };
+  const jwt = tokenStorage.getAccessToken();
+  if (jwt) h["Authorization"] = `Bearer ${jwt}`;
+  return h;
+}
+
+async function detalle(res: Response): Promise<string> {
+  try {
+    const j = await res.json();
+    const d = typeof j?.detail === "string" ? j.detail : "";
+    return MENSAJES[d] ?? (d || `HTTP ${res.status}`);
+  } catch {
+    return `HTTP ${res.status}`;
+  }
+}
+
+function Seccion({ titulo, children, testId }: { titulo: string; children: React.ReactNode; testId?: string }) {
+  return (
+    <GlassCard className="p-5">
+      <h2 className="text-lg font-semibold text-white m-0 mb-3">{titulo}</h2>
+      <div data-testid={testId}>{children}</div>
+    </GlassCard>
+  );
 }
 
 export default function MarketingRunPage() {
   const { tenantId } = useTenant();
-  const [health, setHealth] = useState<{ ok: boolean; detail: string } | null>(null);
-  const [healthLoading, setHealthLoading] = useState(false);
+  const [instruccion, setInstruccion] = useState("");
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [r, setR] = useState<Lanzamiento | null>(null);
+  const [acciones, setAcciones] = useState<Accion[]>([]);
+  const [errorAcciones, setErrorAcciones] = useState<string | null>(null);
+  const [aprobando, setAprobando] = useState<string | null>(null);
+  const [verJourneys, setVerJourneys] = useState(false);
 
-  const [journeys, setJourneys] = useState<{ id: string; name: string }[]>([]);
-  const [journeysError, setJourneysError] = useState<string | null>(null);
-  const [loadingJourneys, setLoadingJourneys] = useState(false);
-
-  const [journeyId, setJourneyId] = useState("");
-  const [runLoading, setRunLoading] = useState(false);
-  const [runError, setRunError] = useState<string | null>(null);
-  const [runResult, setRunResult] = useState<Record<string, unknown> | null>(null);
-
-  const [runsLoading, setRunsLoading] = useState(false);
-  const [runsError, setRunsError] = useState<string | null>(null);
-  const [runs, setRuns] = useState<
-    { id: string; timestamp: string; status: string; message: string }[]
-  >([]);
-
-  const refreshHealth = useCallback(async () => {
-    setHealthLoading(true);
+  const cargarAcciones = useCallback(async (campaignId?: string) => {
+    setErrorAcciones(null);
     try {
-      const res = await fetch("/health", { cache: "no-store" });
-      const text = await res.text().catch(() => "");
-      setHealth({ ok: res.ok, detail: res.ok ? "OK" : `${res.status} ${text.slice(0, 120)}` });
+      const q = campaignId ? `?campaign_id=${encodeURIComponent(campaignId)}` : "";
+      const res = await fetch(`${BASE}/autopilot/actions${q}`, { headers: cabeceras(), cache: "no-store" });
+      if (!res.ok) throw new Error(await detalle(res));
+      const j = await res.json();
+      setAcciones(Array.isArray(j?.actions) ? j.actions : []);
     } catch (e) {
-      setHealth({ ok: false, detail: (e as Error).message });
-    } finally {
-      setHealthLoading(false);
+      setAcciones([]);
+      setErrorAcciones((e as Error).message);
     }
   }, []);
 
-  const loadJourneys = useCallback(async () => {
-    if (!tenantId?.trim()) {
-      setJourneys([]);
-      setJourneysError(null);
+  const lanzar = async () => {
+    if (!instruccion.trim()) {
+      setError(MENSAJES.instruccion_required);
       return;
     }
-    setLoadingJourneys(true);
-    setJourneysError(null);
+    setCargando(true);
+    setError(null);
+    setR(null);
+    setAcciones([]);
     try {
-      const { journeys: raw, error } = await fetchMarketingJourneys(tenantId.trim());
-      if (error) {
-        setJourneys([]);
-        setJourneysError(error);
+      const res = await fetch(`${BASE}/launch`, { method: "POST", headers: cabeceras(), body: JSON.stringify({ instruccion: instruccion.trim() }) });
+      if (!res.ok) {
+        setError(await detalle(res));
         return;
       }
-      const mapped = raw.map((j) => ({
-        id: String(j.id ?? ""),
-        name: String(j.name ?? j.title ?? j.id ?? ""),
-      })).filter((x) => x.id.length > 0);
-      setJourneys(mapped);
+      const j = (await res.json()) as Lanzamiento;
+      setR(j);
+      if (j.campaign_id) await cargarAcciones(j.campaign_id);
+    } catch (e) {
+      setError((e as Error).message);
     } finally {
-      setLoadingJourneys(false);
+      setCargando(false);
     }
-  }, [tenantId]);
-
-  useEffect(() => {
-    void refreshHealth();
-  }, [refreshHealth]);
-
-  useEffect(() => {
-    void loadJourneys();
-  }, [loadJourneys]);
-
-  const loadRuns = async () => {
-    if (!tenantId?.trim() || !journeyId.trim()) {
-      setRunsError("Selecciona tenant e ID de journey.");
-      return;
-    }
-    setRunsLoading(true);
-    setRunsError(null);
-    const { runs: r, error } = await fetchMarketingJourneyRuns(tenantId.trim(), journeyId.trim());
-    setRunsLoading(false);
-    if (error) {
-      setRuns([]);
-      setRunsError(error);
-      return;
-    }
-    setRuns(
-      r.map((x) => ({
-        id: x.id,
-        timestamp: x.timestamp,
-        status: x.status,
-        message: x.message,
-      }))
-    );
   };
 
-  const handleRun = async () => {
-    if (!tenantId?.trim()) {
-      setRunError("Selecciona un tenant.");
-      return;
+  const aprobar = async (id: string) => {
+    setAprobando(id);
+    setErrorAcciones(null);
+    try {
+      const res = await fetch(`${BASE}/autopilot/actions/${encodeURIComponent(id)}/approve`, { method: "POST", headers: cabeceras() });
+      if (!res.ok) {
+        setErrorAcciones(await detalle(res));
+        return;
+      }
+      setAcciones((a) => a.map((x) => (x.action_id === id ? { ...x, status: "approved" } : x)));
+    } finally {
+      setAprobando(null);
     }
-    if (!journeyId.trim()) {
-      setRunError("Indica el ID del journey.");
-      return;
-    }
-    setRunLoading(true);
-    setRunError(null);
-    setRunResult(null);
-    const out = await runMarketingJourney(tenantId.trim(), journeyId.trim());
-    setRunLoading(false);
-    if (!out.ok) {
-      setRunError(out.error ?? "Error al ejecutar");
-      return;
-    }
-    setRunResult(out.data);
-    void loadRuns();
   };
+
+  const motivos = (r?.pasos ?? []).filter((p) => p.estado !== "ok" && p.motivo);
+  const pres = r?.presupuesto;
+  const seg = r?.seguimiento_leads;
 
   return (
     <div className="ndk-page ndk-fade-in">
       <NavigationBar backHref="/marketing" />
-
       <div className="mb-6">
-        <h1 className="text-3xl font-bold text-white m-0">Marketing Run</h1>
+        <h1 className="text-3xl font-bold text-white m-0">Lanzar marketing con una instrucción</h1>
         <p className="text-gray-400 mt-1 m-0">
-          Ejecución manual de journeys y visibilidad mínima del stack (mismo contrato que{" "}
-          <code className="text-violet-300/90">POST /api/marketing/journeys/{"{id}"}/run</code>).
+          Escribe qué quieres lograr. Se genera estrategia, 7 publicaciones, anuncios, invitaciones, plan de presupuesto y seguimiento.
+          Todo queda como borrador: nada se publica ni se gasta hasta que una persona lo apruebe.
         </p>
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-3 text-sm">
-        <Link
-          href="/orchestration"
-          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-gray-300 hover:bg-white/10 hover:text-white"
+      <GlassCard className="p-5 mb-4">
+        <label className="block text-sm text-gray-300">
+          Instrucción de marketing
+          <textarea
+            className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
+            rows={3}
+            maxLength={2000}
+            value={instruccion}
+            onChange={(e) => setInstruccion(e.target.value)}
+            placeholder="Ej.: Lanzar la captación de despachos en marzo"
+          />
+        </label>
+        <button
+          type="button"
+          onClick={() => void lanzar()}
+          disabled={cargando || !tenantId?.trim()}
+          className="mt-3 inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm text-white disabled:opacity-50"
         >
-          Orquestación <ExternalLink className="w-3.5 h-3.5 opacity-70" />
-        </Link>
-        <Link
-          href="/ame"
-          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-gray-300 hover:bg-white/10 hover:text-white"
-        >
-          AME / Autopilot <ExternalLink className="w-3.5 h-3.5 opacity-70" />
-        </Link>
-        <Link
-          href="/onboarding/observability"
-          className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-gray-300 hover:bg-white/10 hover:text-white"
-        >
-          Runs / observabilidad <ExternalLink className="w-3.5 h-3.5 opacity-70" />
-        </Link>
-      </div>
+          {cargando ? <Loader2 className="w-4 h-4 animate-spin" /> : <Rocket className="w-4 h-4" />}
+          Lanzar
+        </button>
+        {error && <p className="text-sm text-red-400 mt-2 m-0">{error}</p>}
+      </GlassCard>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <GlassCard className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-white m-0">Backend / health</h2>
-            <button
-              type="button"
-              onClick={() => void refreshHealth()}
-              disabled={healthLoading}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-xs text-gray-300 hover:bg-white/10 disabled:opacity-50"
-            >
-              {healthLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-              Actualizar
-            </button>
-          </div>
-          {health ? (
-            <p className={`text-sm m-0 ${health.ok ? "text-emerald-300" : "text-amber-300"}`}>
-              {health.ok ? "Conectado" : "Problema"}: {health.detail}
+      {r && (
+        <div className="space-y-4">
+          <GlassCard className="p-5">
+            <p className="m-0 text-white">
+              Estado: <span data-testid="estado-lanzamiento" className="font-semibold">{ESTADO_LANZ[r.status] ?? r.status}</span>
             </p>
-          ) : (
-            <p className="text-sm text-gray-500 m-0">Sin lectura aún.</p>
-          )}
-        </GlassCard>
+            {r.nada_publicado && r.nada_gastado && (
+              <p className="text-sm text-emerald-300 mt-1 m-0">Nada se publicó ni se gastó: todo está en borrador, pendiente de tu aprobación.</p>
+            )}
+            {motivos.map((p) => (
+              <p key={p.paso} className="text-sm text-amber-300 mt-1 m-0">{p.paso}: {p.motivo}</p>
+            ))}
+          </GlassCard>
 
-        <GlassCard className="p-6">
-          <h2 className="text-lg font-semibold text-white mb-2 m-0">Journeys disponibles</h2>
-          <p className="text-xs text-gray-500 m-0 mb-3">
-            Lista desde <code className="text-gray-400">GET /api/marketing/journeys</code>. Puedes pegar un ID manualmente.
-          </p>
-          <div className="flex flex-wrap gap-2 mb-3">
-            <button
-              type="button"
-              onClick={() => void loadJourneys()}
-              disabled={loadingJourneys || !tenantId?.trim()}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-xs text-gray-300 hover:bg-white/10 disabled:opacity-50"
-            >
-              {loadingJourneys ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
-              Refrescar lista
-            </button>
-          </div>
-          {journeysError && <p className="text-sm text-amber-300/90 m-0 mb-2">{journeysError}</p>}
-          {!tenantId?.trim() ? (
-            <p className="text-sm text-gray-500 m-0">Selecciona un tenant.</p>
-          ) : (
-            <label className="block text-xs text-gray-500">
-              Journey
-              <select
-                className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white"
-                value={journeys.some((j) => j.id === journeyId) ? journeyId : ""}
-                onChange={(e) => setJourneyId(e.target.value)}
-              >
-                <option value="" className="bg-[#0d1117]">
-                  — Elegir —
-                </option>
-                {journeys.map((j) => (
-                  <option key={j.id} value={j.id} className="bg-[#0d1117]">
-                    {j.name || j.id}
-                  </option>
+          {r.estrategia && (
+            <Seccion titulo="Estrategia">
+              <dl className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm m-0">
+                {Object.entries(r.estrategia).map(([k, v]) => (
+                  <div key={k}>
+                    <dt className="text-gray-500 capitalize">{k}</dt>
+                    <dd className="text-gray-200 m-0">{Array.isArray(v) ? v.join(", ") : String(v)}</dd>
+                  </div>
                 ))}
-              </select>
-            </label>
+              </dl>
+              {r.fuentes?.length ? <p className="text-xs text-gray-500 mt-2 m-0">Fuentes: {r.fuentes.join(", ")}</p> : null}
+            </Seccion>
           )}
-          <label className="block text-xs text-gray-500 mt-3">
-            ID del journey (manual)
-            <input
-              type="text"
-              className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-white font-mono"
-              value={journeyId}
-              onChange={(e) => setJourneyId(e.target.value)}
-              placeholder="uuid o slug del journey"
-            />
-          </label>
-        </GlassCard>
 
-        <GlassCard className="p-6 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="text-lg font-semibold text-white m-0 inline-flex items-center gap-2">
-              <Play className="w-5 h-5 text-violet-400" /> Ejecutar journey
-            </h2>
-            <button
-              type="button"
-              onClick={() => void handleRun()}
-              disabled={runLoading || !tenantId?.trim() || !journeyId.trim()}
-              className="inline-flex items-center gap-2 rounded-lg bg-violet-600 px-4 py-2 text-sm text-white disabled:opacity-50"
-            >
-              {runLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Activity className="w-4 h-4" />}
-              POST /run
-            </button>
-          </div>
-          {runError && <p className="text-sm text-red-400 m-0 mb-2">{runError}</p>}
-          {runResult && (
-            <div className="space-y-2 rounded-lg border border-white/10 bg-black/25 p-4">
-              <p className="text-xs text-gray-500 m-0">Resumen</p>
-              <p className="text-sm text-gray-200 m-0">{summarizeRun(runResult)}</p>
-              <details className="text-xs">
-                <summary className="cursor-pointer text-gray-500">JSON completo</summary>
-                <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words text-gray-400 m-0">
-                  {JSON.stringify(runResult, null, 2)}
-                </pre>
-              </details>
-            </div>
+          {!!r.publicaciones?.length && (
+            <Seccion titulo="Publicaciones (7 días)">
+              <ul className="list-none p-0 m-0 space-y-3">
+                {r.publicaciones.map((p, i) => (
+                  <li key={p.id ?? i} data-testid="publicacion" className="rounded-lg border border-white/10 bg-white/5 p-3">
+                    <p className="text-xs text-gray-500 m-0">Día {p.dia ?? i + 1} · {p.publish_at ?? ""} · Borrador en revisión</p>
+                    <p className="text-sm text-gray-200 mt-1 mb-2 whitespace-pre-wrap">{p.texto}</p>
+                    <Link href={COLA} className="text-sm text-violet-300 hover:text-violet-200">Revisar y aprobar en la cola</Link>
+                  </li>
+                ))}
+              </ul>
+            </Seccion>
           )}
-        </GlassCard>
 
-        <GlassCard className="p-6 lg:col-span-2">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 className="text-lg font-semibold text-white m-0">Historial reciente</h2>
-            <button
-              type="button"
-              onClick={() => void loadRuns()}
-              disabled={runsLoading || !journeyId.trim()}
-              className="inline-flex items-center gap-2 rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-sm text-gray-200 hover:bg-white/10 disabled:opacity-50"
-            >
-              {runsLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
-              GET /runs
-            </button>
-          </div>
-          <p className="text-xs text-gray-500 m-0 mb-3">
-            Hasta 5 ejecuciones recientes por journey (contrato <code className="text-gray-400">GET .../journeys/{"{id}"}/runs</code>).
-          </p>
-          {runsError && <p className="text-sm text-amber-300/90 m-0 mb-2">{runsError}</p>}
-          {runs.length === 0 && !runsLoading && !runsError ? (
-            <p className="text-sm text-gray-500 m-0">Aún no hay historial cargado.</p>
-          ) : (
-            <div className="overflow-x-auto rounded-lg border border-white/10">
-              <table className="w-full text-left text-sm">
-                <thead>
-                  <tr className="border-b border-white/10 bg-white/5">
-                    <th className="px-3 py-2 font-medium text-gray-400">Estado</th>
-                    <th className="px-3 py-2 font-medium text-gray-400">Tiempo</th>
-                    <th className="px-3 py-2 font-medium text-gray-400">Mensaje</th>
-                    <th className="px-3 py-2 font-medium text-gray-400">Run ID</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {runs.map((row) => (
-                    <tr key={row.id || row.timestamp} className="border-b border-white/5">
-                      <td className="px-3 py-2 text-gray-200">{row.status || "—"}</td>
-                      <td className="px-3 py-2 text-gray-400 font-mono text-xs">{row.timestamp || "—"}</td>
-                      <td className="px-3 py-2 text-gray-300 max-w-md truncate">{row.message || "—"}</td>
-                      <td className="px-3 py-2 text-gray-500 font-mono text-xs">{row.id || "—"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+          {!!r.anuncios?.length && (
+            <Seccion titulo="Anuncios (borrador, sin gasto)">
+              {r.anuncios.map((a, i) => (
+                <div key={i} className="mb-2 text-sm">
+                  <p className="text-white font-medium m-0">{a.titulo}</p>
+                  <p className="text-gray-300 m-0">{a.texto}</p>
+                </div>
+              ))}
+            </Seccion>
           )}
-        </GlassCard>
+
+          {!!r.invitaciones?.length && (
+            <Seccion titulo="Invitaciones (borrador, sin envío)">
+              {r.invitaciones.map((a, i) => (
+                <p key={i} className="text-sm text-gray-300 m-0 mb-2">{a.texto}</p>
+              ))}
+            </Seccion>
+          )}
+
+          {pres && (
+            <Seccion titulo="Plan de presupuesto" testId="presupuesto">
+              <p className="text-sm text-gray-200 m-0">
+                {pres.kind ?? "plan"}: {pres.amount} {pres.currency} en {pres.provider}. Origen: {pres.origen}. Es un plan: no se reservó ni se gastó nada.
+              </p>
+            </Seccion>
+          )}
+
+          {seg && (
+            <Seccion titulo="Seguimiento de leads" testId="seguimiento">
+              <p className="text-sm text-gray-200 m-0">
+                {seg.activo ? "Activo" : "Inactivo"} · leads: {seg.leads ?? 0} · con seguimiento: {seg.con_seguimiento ?? 0} · origen: {seg.origen}
+              </p>
+            </Seccion>
+          )}
+
+          <Seccion titulo="Acciones del autopiloto (pendientes de aprobación)">
+            {errorAcciones && <p className="text-sm text-amber-300 m-0 mb-2">{errorAcciones}</p>}
+            {acciones.length === 0 && !errorAcciones && <p className="text-sm text-gray-500 m-0">Sin acciones propuestas.</p>}
+            {acciones.map((a) => (
+              <div key={a.action_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-white/5 p-3 mb-2">
+                <div className="text-sm">
+                  <p className="text-gray-200 m-0">{a.reason}</p>
+                  <p className="text-xs text-gray-500 m-0">
+                    {a.action_type} · <span data-testid="estado-accion">{ESTADO_ACCION[a.status] ?? a.status}</span>
+                  </p>
+                </div>
+                {a.status === "proposed" && (
+                  <button
+                    type="button"
+                    onClick={() => void aprobar(a.action_id)}
+                    disabled={aprobando === a.action_id}
+                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+                  >
+                    <Check className="w-4 h-4" /> Aprobar
+                  </button>
+                )}
+              </div>
+            ))}
+            <p className="text-xs text-gray-500 m-0">Aprobar no ejecuta ni gasta: la ejecución es un paso aparte.</p>
+          </Seccion>
+        </div>
+      )}
+
+      <div className="mt-8">
+        <button type="button" onClick={() => setVerJourneys((v) => !v)} className="text-sm text-gray-400 underline">
+          {verJourneys ? "Ocultar" : "Mostrar"} ejecución manual de journeys
+        </button>
+        {verJourneys && <div className="mt-3"><EjecutarJourney /></div>}
       </div>
     </div>
   );
