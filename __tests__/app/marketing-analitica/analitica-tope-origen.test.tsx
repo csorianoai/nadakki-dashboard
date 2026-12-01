@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 /**
  * D05 · El tope vigente no pinta 'gastado' ni 'comprometido' sin origen:
- * gastado = Manual + Real (backend mezcla ambos) y comprometido incluye plan/reserva (estimado).
+ * gastado = Manual + Real; comprometido = mayor por campaña entre reserva y gasto (el plan no compromete).
  */
 import React from "react";
 import { render, screen, within } from "@testing-library/react";
@@ -15,32 +15,36 @@ jest.mock("recharts", () => {
   return { LineChart: N, Line: N, XAxis: N, YAxis: N, CartesianGrid: N, Tooltip: N, Legend: N, ResponsiveContainer: N };
 });
 
-const BUDGET = { tenant_id: "t", proveedores: {
-  meta: { tope: 50, currency: "USD", comprometido: 18.5, gastado: 15.5, disponible: 31.5,
-    origen: { plan: 1, reserva: 2, manual: 12.5, live: 3 }, campanas: [] },
-} };
+const prov = (reserva: number, manual: number, live: number, plan: number, comprometido: number) => ({ tope: 50, currency: "USD", comprometido, gastado: manual + live, disponible: 50 - comprometido,
+  origen: { plan, reserva, manual, live }, campanas: [] });
 
-beforeEach(() => {
+function mockBudget(meta: ReturnType<typeof prov>) {
   global.fetch = jest.fn(async (url: string) => {
     const u = String(url);
-    const body = u.includes("/budget/summary") ? BUDGET : { leads: { total: 0, por_canal_dia: [] }, gasto: [], simulado: [], cpl: [] };
+    const body = u.includes("/budget/summary") ? { tenant_id: "t", proveedores: { meta } } : { leads: { total: 0, por_canal_dia: [] }, gasto: [], simulado: [], cpl: [] };
     return { ok: true, status: 200, json: async () => body } as Response;
   }) as unknown as typeof fetch;
-});
+}
 
 describe("Tope vigente con origen por cifra (D05)", () => {
-  it("desglosa gastado en Manual y Real", async () => {
+  it("caso A: comprometido viene del gasto manual, no es 'estimado'", async () => {
+    mockBudget(prov(0, 12.5, 0, 0, 12.5));
     render(<AnalyticsPage />);
     const t = await screen.findByTestId("medido-tope");
-    expect(within(t).getByText(/Manual 12\.50 USD/)).toBeTruthy();
-    expect(within(t).getByText(/Real 3\.00 USD/)).toBeTruthy();
+    const txt = t.textContent || "";
+    expect(txt).toContain("comprometido 12.50 USD");
+    expect(txt).toContain("Gasto Manual 12.50");
+    expect(txt).not.toMatch(/estimado/i);
   });
 
-  it("rotula comprometido como estimado (plan/reserva)", async () => {
+  it("caso B: comprometido = reserva; el plan aparece aparte como informativo", async () => {
+    mockBudget(prov(20, 5, 0, 30, 20));
     render(<AnalyticsPage />);
     const t = await screen.findByTestId("medido-tope");
-    expect(within(t).getByText(/estimado/i)).toBeTruthy();
-    expect(within(t).getByText(/Plan 1\.00 USD/)).toBeTruthy();
-    expect(within(t).getByText(/Reserva 2\.00 USD/)).toBeTruthy();
+    const txt = t.textContent || "";
+    expect(txt).toContain("comprometido 20.00 USD");
+    expect(txt).toContain("Reserva 20.00");
+    expect(txt).toContain("plan 30.00 USD (informativo, no compromete)");
+    expect(txt).not.toMatch(/estimado/i);
   });
 });
