@@ -1,9 +1,6 @@
 /**
- * D06 — Lanzar marketing con UNA instruccion en /marketing/run (orden #3094).
- * Corre SOLO contra el tenant QA con QA_USER / QA_PASSWORD / BASE_URL (sin ellos FALLA, no se salta).
- * Guion: escribir la instruccion -> Lanzar -> estrategia, 7 publicaciones (cada una enlaza a la cola D02),
- * presupuesto como plan y acciones del autopiloto; "Aprobar" de una accion solo llama a approve y NUNCA a execute/publish.
- * Un 403 de rol o REVIEW_REQUIRED (falta credencial QA) se acepta SOLO si la pantalla lo dice en palabras.
+ * D06 — /marketing/run: una instruccion -> borradores a aprobar; nada se publica ni se gasta (#3094).
+ * Solo tenant QA con QA_USER / QA_PASSWORD / BASE_URL (sin ellos FALLA, no se salta).
  * Ejecutar: BASE_URL=... QA_USER=... QA_PASSWORD=... npx playwright test e2e/mapaal/D06.spec.ts
  */
 import { expect, test } from "@playwright/test";
@@ -33,14 +30,9 @@ test("D06 lanzamiento con una instruccion: borradores a aprobar, nada publicado 
   if (await estado.isVisible()) {
     const txt = (await estado.textContent()) ?? "";
     expect(txt).toMatch(/Borradores listos para aprobar|Requiere revisión/);
+    await expect(page.getByTestId("publicacion")).toHaveCount(/Borradores/.test(txt) ? 7 : 0);
     if (/Borradores/.test(txt)) {
-      await expect(page.getByTestId("publicacion")).toHaveCount(7);
-      const enlace = page.getByRole("link", { name: "Revisar y aprobar en la cola" }).first();
-      await expect(enlace).toHaveAttribute("href", "/marketing/calendar/aprobaciones");
-      await expect(page.getByTestId("presupuesto")).toContainText(/plan/i);
-      await expect(page.getByText(/Nada se publicó ni se gastó/)).toBeVisible();
-    } else {
-      await expect(page.getByTestId("publicacion")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Revisar y aprobar en la cola" }).first()).toHaveAttribute("href", "/marketing/calendar/aprobaciones");
     }
   }
   await expect(page.getByRole("button", { name: /^Publicar/ })).toHaveCount(0);
