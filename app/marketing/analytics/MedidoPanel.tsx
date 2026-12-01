@@ -220,7 +220,7 @@ export default function MedidoPanel() {
                 <strong className="text-white">{nombre}</strong>:{" "}
                 {p.tope > 0 && p.currency
                   ? `tope ${dinero(p.tope, p.currency)} (configurado) · comprometido ${dinero(p.comprometido, p.currency)} ${
-                      p.origen ? `(estimado: Plan ${dinero(p.origen.plan, p.currency)} + Reserva ${dinero(p.origen.reserva, p.currency)})` : "(origen no disponible)"
+                      p.origen ? `(mayor por campaña entre reserva y gasto: Reserva ${dinero(p.origen.reserva, p.currency)} · Gasto Manual ${dinero(p.origen.manual, p.currency)} + Real ${dinero(p.origen.live, p.currency)}) · plan ${dinero(p.origen.plan, p.currency)} (informativo, no compromete)` : "(origen no disponible)"
                     } · gastado ${dinero(p.gastado, p.currency)} ${
                       p.origen ? `(Manual ${dinero(p.origen.manual, p.currency)} + Real ${dinero(p.origen.live, p.currency)})` : "(origen no disponible)"
                     } · disponible ${dinero(p.disponible, p.currency)} (derivado)`
