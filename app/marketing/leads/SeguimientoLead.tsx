@@ -5,6 +5,7 @@
  * cada cambio agrega una fila y la ultima es el estado vigente. No se inventa ningun dato.
  */
 import { useCallback, useEffect, useState } from "react";
+import CorreosSeguimiento, { type Correo } from "./CorreosSeguimiento";
 
 const ESTADOS = ["nuevo", "contactado", "calificado", "descartado", "ganado"] as const;
 
@@ -16,7 +17,7 @@ interface Fila {
   created_by: string | null;
   created_at: string | null;
 }
-interface Vista { estado: Fila | null; historial: Fila[] }
+interface Vista { estado: Fila | null; historial: Fila[]; correos: Correo[] }
 
 const MOTIVOS: Record<string, string> = {
   sin_cambios: "No hay nada que guardar.",
@@ -42,7 +43,8 @@ export default function SeguimientoLead({ contactId, headers }: { contactId: str
   const [guardando, setGuardando] = useState(false);
 
   const aplicar = (v: Vista) => {
-    setVista({ estado: v.estado ?? null, historial: Array.isArray(v.historial) ? v.historial : [] });
+    setVista({ estado: v.estado ?? null, historial: Array.isArray(v.historial) ? v.historial : [],
+               correos: Array.isArray(v.correos) ? v.correos : [] });
     setEstado(v.estado?.status ?? "");
     setResponsable(v.estado?.owner_user_id ?? "");
     setNota("");
@@ -117,6 +119,7 @@ export default function SeguimientoLead({ contactId, headers }: { contactId: str
             className="px-4 py-2 rounded-lg bg-green-500 text-white text-sm font-medium disabled:opacity-40">
             Guardar seguimiento
           </button>
+          <CorreosSeguimiento url={url} correos={vista.correos} headers={headers} alAprobar={(v) => aplicar(v as Vista)} />
           <h4 className="text-xs font-semibold text-gray-400 mt-5 mb-2">Historial ({vista.historial.length})</h4>
           <ul className="space-y-2 text-sm text-gray-400">
             {[...vista.historial].reverse().map((f) => (
