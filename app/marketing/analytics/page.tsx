@@ -35,6 +35,7 @@ function authHeader(): Record<string, string> {
   return jwt ? { Authorization: `Bearer ${jwt}` } : {};
 }
 import { useTenant } from "@/contexts/TenantContext";
+import MedidoPanel from "./MedidoPanel";
 
 type MetricBlock = { current?: number; previous?: number; change?: number; trend?: string };
 
@@ -238,6 +239,8 @@ export default function AnalyticsPage() {
           </button>
         </div>
       </div>
+
+      <MedidoPanel />
 
       {error ? (
         <GlassCard className="p-4 mb-6 border-amber-500/30 flex items-start gap-3">
