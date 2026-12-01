@@ -18,7 +18,10 @@ type Dashboard = {
   simulado?: Gasto[];
   cpl?: Cpl[];
 };
-type Proveedor = { tope: number; currency: string | null; comprometido: number; gastado: number; disponible: number };
+type Proveedor = {
+  tope: number; currency: string | null; comprometido: number; gastado: number; disponible: number;
+  origen?: { plan: number; reserva: number; manual: number; live: number };
+};
 type Budget = { proveedores?: Record<string, Proveedor> };
 
 const ORIGEN: Record<string, string> = { live: "Real", manual: "Manual", simulated: "Simulado" };
@@ -216,7 +219,11 @@ export default function MedidoPanel() {
               <li key={nombre}>
                 <strong className="text-white">{nombre}</strong>:{" "}
                 {p.tope > 0 && p.currency
-                  ? `tope ${dinero(p.tope, p.currency)} · comprometido ${dinero(p.comprometido, p.currency)} · gastado ${dinero(p.gastado, p.currency)} · disponible ${dinero(p.disponible, p.currency)}`
+                  ? `tope ${dinero(p.tope, p.currency)} (configurado) · comprometido ${dinero(p.comprometido, p.currency)} ${
+                      p.origen ? `(estimado: Plan ${dinero(p.origen.plan, p.currency)} + Reserva ${dinero(p.origen.reserva, p.currency)})` : "(origen no disponible)"
+                    } · gastado ${dinero(p.gastado, p.currency)} ${
+                      p.origen ? `(Manual ${dinero(p.origen.manual, p.currency)} + Real ${dinero(p.origen.live, p.currency)})` : "(origen no disponible)"
+                    } · disponible ${dinero(p.disponible, p.currency)} (derivado)`
                   : "Sin tope: no se puede gastar hasta que un administrador lo configure."}
               </li>
             ))}
