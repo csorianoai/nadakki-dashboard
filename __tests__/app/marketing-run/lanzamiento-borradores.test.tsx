@@ -29,7 +29,7 @@ beforeEach(() => {
 
 async function lanzar() {
   render(<Run />);
-  fireEvent.change(screen.getByLabelText("Instrucción de marketing"), { target: { value: "Lanzar" } });
+  fireEvent.change(screen.getByLabelText("Instrucción de marketing"), { target: { value: "Captar despachos" } });
   fireEvent.click(screen.getByText("Lanzar"));
   await screen.findByText("Mensaje del día 1");
 }
