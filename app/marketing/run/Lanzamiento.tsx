@@ -77,6 +77,8 @@ export default function Lanzamiento() {
   const [acciones, setAcciones] = useState<Accion[]>([]);
   const [errorAcciones, setErrorAcciones] = useState<string | null>(null);
   const [aprobando, setAprobando] = useState<string | null>(null);
+  const [aprobados, setAprobados] = useState<Record<string, true>>({});
+  const [errorBorrador, setErrorBorrador] = useState<string | null>(null);
 
   const cargarAcciones = useCallback(async (campaignId?: string) => {
     setErrorAcciones(null);
@@ -101,6 +103,8 @@ export default function Lanzamiento() {
     setError(null);
     setR(null);
     setAcciones([]);
+    setAprobados({});
+    setErrorBorrador(null);
     try {
       const res = await fetch(`${BASE}/launch`, { method: "POST", headers: cabeceras(), body: JSON.stringify({ instruccion: instruccion.trim() }) });
       if (!res.ok) {
@@ -127,6 +131,26 @@ export default function Lanzamiento() {
         return;
       }
       setAcciones((a) => a.map((x) => (x.action_id === id ? { ...x, status: "approved" } : x)));
+    } finally {
+      setAprobando(null);
+    }
+  };
+
+  /** Aprobar un borrador = el PATCH de la cola D02 (status=approved). No publica: la publicación es de la cola. */
+  const aprobarBorrador = async (id: string) => {
+    setAprobando(id);
+    setErrorBorrador(null);
+    try {
+      const res = await fetch(`/api/marketing/schedule/items/${encodeURIComponent(id)}`, {
+        method: "PATCH",
+        headers: { ...cabeceras(), "X-Tenant-ID": tenantId?.trim() ?? "" },
+        body: JSON.stringify({ status: "approved" }),
+      });
+      if (!res.ok) {
+        setErrorBorrador(await detalle(res));
+        return;
+      }
+      setAprobados((a) => ({ ...a, [id]: true }));
     } finally {
       setAprobando(null);
     }
@@ -200,12 +224,29 @@ export default function Lanzamiento() {
 
           {!!r.publicaciones?.length && (
             <Seccion titulo="Publicaciones (7 días)">
+              {errorBorrador && <p className="text-sm text-amber-300 m-0 mb-2">{errorBorrador}</p>}
               <ul className="list-none p-0 m-0 space-y-3">
                 {r.publicaciones.map((p, i) => (
                   <li key={p.id ?? i} data-testid="publicacion" className="rounded-lg border border-white/10 bg-white/5 p-3">
                     <p className="text-xs text-gray-500 m-0">Día {p.dia ?? i + 1} · {p.publish_at ?? ""} · Borrador en revisión</p>
                     <p className="text-sm text-gray-200 mt-1 mb-2 whitespace-pre-wrap">{p.texto}</p>
-                    <Link href={COLA} className="text-sm text-violet-300 hover:text-violet-200">Revisar y aprobar en la cola</Link>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Link href={COLA} className="text-sm text-violet-300 hover:text-violet-200">Revisar y aprobar en la cola</Link>
+                      {p.id && aprobados[p.id] ? (
+                        <span data-testid="estado-borrador" className="text-sm text-emerald-300">Aprobado</span>
+                      ) : (
+                        p.id && (
+                          <button
+                            type="button"
+                            onClick={() => void aprobarBorrador(p.id as string)}
+                            disabled={aprobando === p.id}
+                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-sm text-white disabled:opacity-50"
+                          >
+                            <Check className="w-4 h-4" /> Aprobar borrador
+                          </button>
+                        )
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>
