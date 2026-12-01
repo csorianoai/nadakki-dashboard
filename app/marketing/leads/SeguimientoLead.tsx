@@ -42,9 +42,11 @@ export default function SeguimientoLead({ contactId, headers }: { contactId: str
   const [nota, setNota] = useState("");
   const [guardando, setGuardando] = useState(false);
 
-  const aplicar = (v: Vista) => {
+  const refrescar = (v: Vista) =>
     setVista({ estado: v.estado ?? null, historial: Array.isArray(v.historial) ? v.historial : [],
                correos: Array.isArray(v.correos) ? v.correos : [] });
+  const aplicar = (v: Vista) => {
+    refrescar(v);
     setEstado(v.estado?.status ?? "");
     setResponsable(v.estado?.owner_user_id ?? "");
     setNota("");
@@ -119,7 +121,7 @@ export default function SeguimientoLead({ contactId, headers }: { contactId: str
             className="px-4 py-2 rounded-lg bg-green-500 text-white text-sm font-medium disabled:opacity-40">
             Guardar seguimiento
           </button>
-          <CorreosSeguimiento url={url} correos={vista.correos} headers={headers} alAprobar={(v) => aplicar(v as Vista)} />
+          <CorreosSeguimiento url={url} correos={vista.correos} headers={headers} alAprobar={(v) => refrescar(v as Vista)} />
           <h4 className="text-xs font-semibold text-gray-400 mt-5 mb-2">Historial ({vista.historial.length})</h4>
           <ul className="space-y-2 text-sm text-gray-400">
             {[...vista.historial].reverse().map((f) => (

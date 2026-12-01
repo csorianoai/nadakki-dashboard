@@ -96,3 +96,15 @@ test("sin borradores lo dice y no hay botón de envío", async () => {
   expect(within(caja).getByText("No hay borradores de correo para este lead.")).toBeTruthy();
   expect(within(caja).queryByRole("button")).toBeNull();
 });
+
+test("aprobar un correo no borra la nota ni el estado que el usuario está editando sin guardar", async () => {
+  render(<MarketingLeadsPage />);
+  fireEvent.click(await screen.findByText("Ana Pérez"));
+  const seg = await screen.findByTestId("seguimiento");
+  await within(seg).findByTestId("correos-seguimiento");
+  const nota = seg.querySelector("textarea") as HTMLTextAreaElement;
+  fireEvent.change(nota, { target: { value: "Llamar el jueves" } });
+  fireEvent.click(within(seg).getByRole("button", { name: "Aprobar y enviar" }));
+  await waitFor(() => expect(within(seg).getByTestId("correo-resultado").textContent).toContain("Vista previa"));
+  expect(nota.value).toBe("Llamar el jueves");
+});
