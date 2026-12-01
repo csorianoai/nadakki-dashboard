@@ -12,6 +12,7 @@ import GlassCard from "@/components/ui/GlassCard";
 import StatCard from "@/components/ui/StatCard";
 import { useTenant } from "@/contexts/TenantContext";
 import { tokenStorage } from "@/lib/auth/token-storage";
+import SeguimientoLead from "./SeguimientoLead";
 
 type Prioridad = "alta" | "media" | "baja";
 
@@ -293,6 +294,7 @@ export default function MarketingLeadsPage() {
                 <li key={i}>{String(c.action)} · {String(c.utm_campaign ?? "sin campaña")} · {fecha(String(c.occurred_at ?? ""))}</li>
               ))}
             </ul>
+            <SeguimientoLead contactId={ficha.contact_id} headers={() => cabeceras(tenantId.trim())} />
           </div>
         </div>
       )}
