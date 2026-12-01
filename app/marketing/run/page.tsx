@@ -11,6 +11,7 @@ import {
   fetchMarketingJourneys,
   runMarketingJourney,
 } from "@/lib/api/marketing";
+import Lanzamiento from "./Lanzamiento";
 
 function summarizeRun(data: Record<string, unknown> | null): string {
   if (!data || Object.keys(data).length === 0) return "Sin cuerpo en la respuesta.";
@@ -139,6 +140,8 @@ export default function MarketingRunPage() {
   return (
     <div className="ndk-page ndk-fade-in">
       <NavigationBar backHref="/marketing" />
+
+      <Lanzamiento />
 
       <div className="mb-6">
         <h1 className="text-3xl font-bold text-white m-0">Marketing Run</h1>
