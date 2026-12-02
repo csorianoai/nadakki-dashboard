@@ -22,6 +22,7 @@ import { useSocialConnections } from "@/hooks/useSocialConnections";
 import { useTenant } from "@/contexts/TenantContext";
 import Link from "next/link";
 import { useEstadoGoogle } from "@/components/google-ads/useEstadoGoogle";
+import MetaActivosPanel from "./MetaActivosPanel";
 
 const PLATFORM_CONFIG: Record<
   string,
@@ -225,7 +226,7 @@ export default function SocialConnectionsClient() {
                           <div className="mt-2 space-y-1">
                             <span className="inline-flex items-center gap-1.5 text-sm text-emerald-400">
                               <CheckCircle2 className="w-4 h-4 shrink-0" />
-                              {esGoogle ? "Conectado" : "Listo · conectado"}
+                              {esGoogle || key === "meta" ? "Conectado" : "Listo · conectado"}
                             </span>
                             <p className="text-sm text-gray-500 m-0">
                               No necesitas volver a autorizar mientras el estado se mantenga así.
@@ -336,6 +337,9 @@ export default function SocialConnectionsClient() {
                       )}
                     </div>
                   </div>
+                  {key === "meta" && connected && tenantId ? (
+                    <MetaActivosPanel tenantId={tenantId} refrescar={tickGoogle} />
+                  ) : null}
                 </GlassCard>
               </motion.div>
             );
