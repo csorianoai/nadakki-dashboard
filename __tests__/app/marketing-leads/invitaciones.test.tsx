@@ -4,7 +4,8 @@ import React from "react";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import Page from "@/app/marketing/leads/invitaciones/page";
 
-jest.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenantId: "406def84-c76d-5b87-8e40-f7d412929c40" }) }));
+let mockTenantId = "406def84-c76d-5b87-8e40-f7d412929c40";
+jest.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenantId: mockTenantId }) }));
 jest.mock("@/lib/auth/token-storage", () => ({ tokenStorage: { getAccessToken: () => "jwt-prueba" } }));
 jest.mock("@/components/ui/NavigationBar", () => () => null);
 
@@ -16,6 +17,7 @@ const fila = (id: string, status: string) => ({ id, core: "legal", campaign: "la
   revoke_reason: null, reminders_sent: 0 });
 
 beforeEach(() => {
+  mockTenantId = "406def84-c76d-5b87-8e40-f7d412929c40";
   llamadas = [];
   filas = [fila("a", "draft")];
   global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
@@ -60,4 +62,16 @@ test("aprobar y revocar (con motivo) sobre la selección", async () => {
   await screen.findAllByText(/actualizada/);
   const r = llamadas.find((l) => l.url.endsWith("/invitaciones/revocar"))!;
   expect(r.body).toEqual({ ids: ["a"], motivo: "destinatario equivocado" });
+});
+
+
+test("al cambiar tenant no conserva códigos promocionales del anterior", async () => {
+  const { rerender } = render(<Page />);
+  fireEvent.change(screen.getByLabelText("Correos"), { target: { value: "a@b.test, c@d.test" } });
+  fireEvent.click(screen.getByText("Crear 2 invitaciones (borrador)"));
+  await screen.findByTestId("inv-codigos");
+  mockTenantId = "11111111-2222-4333-8444-555555555555";
+  rerender(<Page />);
+  expect(screen.queryByTestId("inv-codigos")).toBeNull();
+  await screen.findByTestId("inv-tabla");
 });
