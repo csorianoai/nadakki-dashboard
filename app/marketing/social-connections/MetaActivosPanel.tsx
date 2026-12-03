@@ -79,7 +79,11 @@ export default function MetaActivosPanel({ tenantId, refrescar }: { tenantId: st
   const cuenta = activos?.ad_accounts.find((c) => c.id === sel.ad_account_id);
   const pixeles = (activos?.pixels ?? []).filter((p) => p.ad_account_id === sel.ad_account_id);
 
+  const pixel = pixeles.find((p) => p.id === sel.pixel_id);
+  const seleccionValida = pagina?.puede_publicar === true && (!sel.ad_account_id || !!cuenta) && (!sel.pixel_id || !!pixel);
+
   const confirmar = async () => {
+    if (!seleccionValida) { setConfirmando(false); setMensaje("Revisa los activos autorizados antes de confirmar."); return; }
     setMensaje(null);
     const cuerpo = { page_id: sel.page_id, ad_account_id: sel.ad_account_id || null, pixel_id: sel.pixel_id || null };
     const r = await fetch(`${base}/select/${tid}`, { method: "POST", headers: cabeceras(), body: JSON.stringify(cuerpo) });
@@ -117,9 +121,9 @@ export default function MetaActivosPanel({ tenantId, refrescar }: { tenantId: st
             <legend className="mb-1 text-gray-400">Elige la página donde se publicará</legend>
             {activos.pages.map((p) => (
               <label key={p.id} className="flex items-center gap-2">
-                <input type="radio" name="meta-pagina" value={p.id} disabled={p.puede_publicar === false}
+                <input type="radio" name="meta-pagina" value={p.id} disabled={p.puede_publicar !== true}
                   checked={sel.page_id === p.id} onChange={() => setSel((s) => ({ ...s, page_id: p.id }))} />
-                {p.name} · ID {p.id}{p.puede_publicar === false ? " (sin permiso para publicar)" : ""}
+                {p.name} · ID {p.id}{p.puede_publicar !== true ? " (sin permiso para publicar)" : ""}
               </label>
             ))}
           </fieldset>
@@ -143,15 +147,17 @@ export default function MetaActivosPanel({ tenantId, refrescar }: { tenantId: st
           ) : null}
           {confirmando && pagina ? (
             <div role="alertdialog" aria-label="Confirmar activos" className="rounded-lg bg-white/5 p-3">
-              <p>Vas a publicar en <strong>{pagina.name}</strong> (ID {pagina.id})
-                {cuenta ? <> con la cuenta publicitaria <strong>{cuenta.name}</strong> (ID {cuenta.id})</> : null}.</p>
-              <button type="button" className="mt-2 mr-2 rounded bg-blue-600 px-3 py-1" onClick={() => void confirmar()}>
+              <p>Página seleccionada: <strong>{pagina.name}</strong> (ID {pagina.id}).</p>
+              <p>Cuenta publicitaria: {cuenta ? <><strong>{cuenta.name}</strong> (ID {cuenta.id})</> : "Ninguna"}.</p>
+              <p>Píxel: {pixel ? <><strong>{pixel.name}</strong> (ID {pixel.id})</> : "Ninguno"}.</p>
+              <p>Confirmar estos activos no publica contenido ni activa campañas.</p>
+              <button type="button" className="mt-2 mr-2 rounded bg-blue-600 px-3 py-1 disabled:opacity-40" disabled={!seleccionValida} onClick={() => void confirmar()}>
                 Confirmar estos activos
               </button>
               <button type="button" className="mt-2 rounded px-3 py-1" onClick={() => setConfirmando(false)}>Cancelar</button>
             </div>
           ) : (
-            <button type="button" disabled={!sel.page_id} className="rounded bg-blue-600 px-3 py-1 disabled:opacity-40"
+            <button type="button" disabled={!seleccionValida} className="rounded bg-blue-600 px-3 py-1 disabled:opacity-40"
               onClick={() => setConfirmando(true)}>
               Revisar y confirmar
             </button>
