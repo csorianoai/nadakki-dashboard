@@ -54,7 +54,7 @@ function ContextoSesion() {
   if (isLoading || !isAuthenticated || !nombre) return null;
   const rol = etiquetaRol(allRoles[0]);
   return (
-    <div data-testid="barra-suite-contexto" title={rol ? `${nombre} · ${rol}` : nombre} className="ml-auto hidden max-w-[16rem] shrink-0 flex-col justify-center overflow-hidden px-2 text-right leading-tight md:flex">
+    <div data-testid="barra-suite-contexto" title={rol ? `${nombre} · ${rol}` : nombre} className="ml-auto hidden max-w-[16rem] shrink-0 flex-col justify-center overflow-hidden px-2 text-right leading-tight lg:flex">
       <span className="truncate text-xs font-medium text-zinc-100">{nombre}</span>
       {rol ? <span className="truncate text-[11px] text-zinc-400">{rol}</span> : null}
     </div>
