@@ -15,10 +15,11 @@ describe("página /admin/usuarios", () => {
     [{ isAuthenticated: false, isLoading: false, role: "admin" }],
     [{ isAuthenticated: true, isLoading: false, role: "viewer" }],
     [{ isAuthenticated: true, isLoading: true, role: "admin" }],
-  ])("(f) sin sesión de administrador no renderiza", (auth) => {
+  ])("(f) sin sesión de administrador no muestra la pantalla de gestión", (auth) => {
     mockAuth.mockReturnValue(auth);
-    const { container } = render(<AdminUsuariosPage />);
-    expect(container).toBeEmptyDOMElement();
+    render(<AdminUsuariosPage />);
+    expect(screen.queryByTestId("usuarios-admin")).toBeNull();
+    expect(screen.getByTestId("usuarios-estado")).toBeInTheDocument();
   });
 
   it("(f) con administrador renderiza la pantalla", async () => {
