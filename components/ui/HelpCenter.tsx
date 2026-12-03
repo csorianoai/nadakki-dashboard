@@ -41,7 +41,7 @@ export default function HelpCenter() {
     {
       id: "welcome",
       role: "assistant",
-      content: "¡Hola! Soy el asistente de NADAKKI. Puedo ayudarte con cualquier pregunta sobre la plataforma: campanas, agentes de IA, conexiones sociales, workflows y más. ¿Cómo puedo ayudarte?",
+      content: "¡Hola! Soy el asistente de NADAKKI. Puedo ayudarte con cualquier pregunta sobre la plataforma: campañas, agentes de IA, conexiones sociales, workflows y más. ¿Cómo puedo ayudarte?",
       timestamp: new Date()
     }
   ]);
@@ -157,7 +157,7 @@ export default function HelpCenter() {
                   <div>
                     <h3 className="text-white font-bold">Asistente NADAKKI</h3>
                     <p className="text-xs text-green-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> En linea
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> En línea
                     </p>
                   </div>
                 </div>
