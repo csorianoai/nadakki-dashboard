@@ -64,5 +64,9 @@ describe("CX-10 tildes", () => {
     expect(t).not.toMatch(/"Como /);
     expect(t).not.toMatch(/[Nn]avegacion de la plataforma/);
     expect(t).not.toMatch(/Crear campanas|de campanas|una campana de marketing/);
+    // Cualquier «campana(s)» visible sin ñ falla; solo se permite la clave de emparejamiento normalizada.
+    const visible = t.split("\n").filter((l) => !l.includes('q.includes("campana")')).join("\n");
+    expect(visible).not.toMatch(/\bcampanas?\b/i);
+    expect(t).not.toMatch(/En linea/);
   });
 });
