@@ -32,6 +32,35 @@ function useSesionOpcional(): Partial<ReturnType<typeof useAuth>> {
   }
 }
 
+/** Etiquetas legibles de los roles conocidos, para cuando la sesión no trae `display_name`. Nunca se muestra la clave cruda. */
+const ETIQUETA_ROL: Record<string, string> = {
+  platform_superadmin: "Superadministrador",
+  tenant_admin: "Administrador",
+  marketing_manager: "Marketing",
+  credit_admin: "Administrador de crédito",
+  banker: "Banca",
+  compliance_officer: "Cumplimiento",
+};
+
+function etiquetaRol(r?: { role_key: string; display_name?: string | null }): string {
+  if (!r) return "";
+  return r.display_name?.trim() || ETIQUETA_ROL[r.role_key] || "Usuario";
+}
+
+/** CX-07: tenant y rol de la sesión, visibles y claros en la barra (datos del token vía useAuth; nada se inventa). */
+function ContextoSesion() {
+  const { tenant, allRoles = [], isAuthenticated, isLoading } = useSesionOpcional();
+  const nombre = tenant?.display_name?.trim();
+  if (isLoading || !isAuthenticated || !nombre) return null;
+  const rol = etiquetaRol(allRoles[0]);
+  return (
+    <div data-testid="barra-suite-contexto" title={rol ? `${nombre} · ${rol}` : nombre} className="ml-auto hidden max-w-[16rem] shrink-0 flex-col justify-center overflow-hidden px-2 text-right leading-tight md:flex">
+      <span className="truncate text-xs font-medium text-zinc-100">{nombre}</span>
+      {rol ? <span className="truncate text-[11px] text-zinc-400">{rol}</span> : null}
+    </div>
+  );
+}
+
 function useDestinoInicio(): string {
   const { allRoles = [], isLoading, isAuthenticated } = useSesionOpcional();
   return !isLoading && isAuthenticated && allRoles.length ? getPostLoginRedirectPath(allRoles) : INICIO_SEGURO;
@@ -134,6 +163,7 @@ export function BarraSuite({ antes, despues, derecha }: BarraSuiteProps = {}) {
           );
         })}
       </ol>
+      <ContextoSesion />
       {derecha}
     </nav>
   );
