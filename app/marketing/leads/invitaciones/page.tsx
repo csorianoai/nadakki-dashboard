@@ -4,7 +4,7 @@
  * Crear individual o masiva (borrador) → aprobar → marcar enviada (la marca quien la envió) → canje/uso/conversiones.
  * Esta pantalla NO envía nada: los códigos se muestran una sola vez al crearlos para copiarlos.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Copy, Loader2, RefreshCw, Ticket } from "lucide-react";
 import NavigationBar from "@/components/ui/NavigationBar";
 import GlassCard from "@/components/ui/GlassCard";
@@ -33,6 +33,10 @@ async function llamar<T>(tenantId: string, path: string, init: RequestInit = {})
 export default function InvitacionesPage() {
   const { tenantId } = useTenant();
   const tid = tenantId?.trim() ?? "";
+  return <InvitacionesTenant key={tid} tid={tid} />;
+}
+
+function InvitacionesTenant({ tid }: { tid: string }) {
   const [lista, setLista] = useState<Invitacion[] | null>(null);
   const [resumen, setResumen] = useState<Resumen | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +47,8 @@ export default function InvitacionesPage() {
   const [dias, setDias] = useState(30);
   const [campana, setCampana] = useState("lanz-legal-rd");
   const [motivo, setMotivo] = useState("");
+  const ocupado = useRef(false);
+  const [guardando, setGuardando] = useState(false);
 
   const cargar = useCallback(async () => {
     if (!tid) return;
@@ -60,6 +66,8 @@ export default function InvitacionesPage() {
     .map((email) => ({ email })), [emails]);
 
   const crear = async () => {
+    if (!tid || ocupado.current || destinatarios.length === 0 || destinatarios.length > 500) return;
+    ocupado.current = true; setGuardando(true);
     setError(null); setAviso(null);
     try {
       const r = await llamar<{ creadas: Array<{ id: string; codigo: string }> }>(tid, "/invitaciones", { method: "POST",
@@ -69,9 +77,12 @@ export default function InvitacionesPage() {
       setAviso(`${r.creadas.length} invitación(es) en borrador. Copia los códigos ahora: no se vuelven a mostrar.`);
       await cargar();
     } catch (e) { setError((e as Error).message); }
+    finally { ocupado.current = false; setGuardando(false); }
   };
 
   const transicion = async (accion: "aprobar" | "enviadas" | "revocar") => {
+    if (!tid || ocupado.current || sel.size === 0 || (accion === "revocar" && motivo.trim().length < 3)) return;
+    ocupado.current = true; setGuardando(true);
     setError(null); setAviso(null);
     try {
       const r = await llamar<{ ids: string[]; omitidas: string[] }>(tid, `/invitaciones/${accion}`, { method: "POST",
@@ -81,6 +92,7 @@ export default function InvitacionesPage() {
       setSel(new Set()); setMotivo("");
       await cargar();
     } catch (e) { setError((e as Error).message); }
+    finally { ocupado.current = false; setGuardando(false); }
   };
 
   const alternar = (id: string) => setSel((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -120,7 +132,7 @@ export default function InvitacionesPage() {
           </select>
           <input aria-label="Campaña" value={campana} onChange={(e) => setCampana(e.target.value)}
                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-white" />
-          <button type="button" disabled={!tid || destinatarios.length === 0} onClick={() => void crear()}
+          <button type="button" disabled={!tid || guardando || destinatarios.length === 0 || destinatarios.length > 500} onClick={() => void crear()}
                   className="rounded-lg bg-emerald-600 px-4 py-2 text-sm text-white disabled:opacity-50">
             Crear {destinatarios.length > 1 ? `${destinatarios.length} invitaciones` : "invitación"} (borrador)
           </button>
@@ -144,11 +156,11 @@ export default function InvitacionesPage() {
           <button type="button" onClick={() => void cargar()} className="text-sm text-gray-300 inline-flex items-center gap-2"><RefreshCw className="w-4 h-4" /> Actualizar</button>
         </div>
         <div className="flex flex-wrap gap-2 my-3">
-          <button type="button" disabled={sel.size === 0} onClick={() => void transicion("aprobar")} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">Aprobar</button>
-          <button type="button" disabled={sel.size === 0} onClick={() => void transicion("enviadas")} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white disabled:opacity-50">Marcar enviada</button>
+          <button type="button" disabled={!tid || guardando || sel.size === 0} onClick={() => void transicion("aprobar")} className="rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white disabled:opacity-50">Aprobar</button>
+          <button type="button" disabled={!tid || guardando || sel.size === 0} onClick={() => void transicion("enviadas")} className="rounded-lg bg-white/10 px-3 py-1.5 text-sm text-white disabled:opacity-50">Marcar enviada</button>
           <input aria-label="Motivo de la revocación" placeholder="Motivo para revocar" value={motivo} onChange={(e) => setMotivo(e.target.value)}
                  className="rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-sm text-white" />
-          <button type="button" disabled={sel.size === 0 || motivo.trim().length < 3} onClick={() => void transicion("revocar")} className="rounded-lg bg-red-700 px-3 py-1.5 text-sm text-white disabled:opacity-50">Revocar</button>
+          <button type="button" disabled={!tid || guardando || sel.size === 0 || motivo.trim().length < 3} onClick={() => void transicion("revocar")} className="rounded-lg bg-red-700 px-3 py-1.5 text-sm text-white disabled:opacity-50">Revocar</button>
         </div>
         {lista === null ? <p className="text-sm text-gray-400 inline-flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin" /> Cargando…</p>
           : lista.length === 0 ? <p className="text-sm text-gray-500">Todavía no hay invitaciones.</p> : (
