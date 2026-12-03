@@ -82,3 +82,16 @@ test("revocar exige motivo y llama al backend", async () => {
   const post = llamadas.find((l) => l.url.includes("/consentimiento/revocar"));
   expect(JSON.parse(post!.body!)).toEqual({ motivo: "lo pidió por teléfono" });
 });
+
+
+test("cambiar el contacto invalida el historial y la autorización de revocación anterior", async () => {
+  render(<Page />);
+  const h = await screen.findByTestId("wa-historial");
+  fireEvent.change(within(h).getByLabelText("ID del contacto"), { target: { value: "mc_1" } });
+  fireEvent.click(within(h).getByText("Ver historial"));
+  await within(h).findByText("Revocar consentimiento");
+  fireEvent.change(within(h).getByLabelText("Motivo de la revocación"), { target: { value: "solicitud del contacto" } });
+  fireEvent.change(within(h).getByLabelText("ID del contacto"), { target: { value: "mc_2" } });
+  expect(within(h).queryByText("Revocar consentimiento")).toBeNull();
+  expect(llamadas.some((l) => l.url.includes("/consentimiento/revocar"))).toBe(false);
+});
