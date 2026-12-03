@@ -20,6 +20,7 @@ import {
 import { AvisoRegistroAgentes, EstadisticaAgentes, RegistroAgentesProvider } from "@/app/_portada/registro-agentes";
 import { CORES_CONFIG } from "@/config/cores";
 import { useAuth } from "@/hooks/useAuth";
+import { userCanAccessAdminNav } from "@/components/forge/layout/forge-global-sidebar-nav";
 import { esPersonalDePlataforma, esSuperadminDePlataforma } from "@/lib/auth/platform-staff";
 import { arquitecturaPortada, modulosDePortada, subtituloPortada } from "@/lib/portada/textos";
 
@@ -82,6 +83,10 @@ export default function HomePage() {
   const { tenant } = useAuth();
   const { ids: idsModulos, nombres: nombresModulos } = modulosDePortada({ roles: allRoles, subscribedCores: tenant?.subscribed_cores });
   const tieneCredito = idsModulos.includes("credito");
+  /** Mismas reglas que la sidebar: Administración, solo admin; /admin/gates, solo platform_superadmin. */
+  const puedeAdmin = userCanAccessAdminNav(allRoles);
+  const accesoAdminOk = (href: string) =>
+    !href.startsWith("/admin") || (href === "/admin/gates" ? esSuperadmin : puedeAdmin);
   const arquitectura = arquitecturaPortada(idsModulos, nombresModulos);
   const [loading, setLoading] = useState(true);
 
@@ -264,7 +269,7 @@ export default function HomePage() {
           <h2 className="text-xl font-bold text-white mb-1">Acceso rápido por función</h2>
           <p className="text-sm text-gray-500 mb-4">Operacion diaria, inteligencia autonoma, cumplimiento y gobierno.</p>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-            {QUICK_LINKS.filter((l) => (tieneCredito || !SOLO_CREDITO.includes(l.href)) && (!DOMINIO_DE_ACCESO[l.href] || idsCores.has(DOMINIO_DE_ACCESO[l.href]))).map((link) => (
+            {QUICK_LINKS.filter((l) => accesoAdminOk(l.href) && (tieneCredito || !SOLO_CREDITO.includes(l.href)) && (!DOMINIO_DE_ACCESO[l.href] || idsCores.has(DOMINIO_DE_ACCESO[l.href]))).map((link) => (
               <Link key={link.href} href={link.href}>
                 <motion.div
                   whileHover={{ scale: 1.02, y: -2 }}
