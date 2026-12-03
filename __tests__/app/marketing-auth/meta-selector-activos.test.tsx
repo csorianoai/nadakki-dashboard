@@ -60,6 +60,9 @@ describe("Selector de activos Meta (MKT-META-1)", () => {
     const dialogo = screen.getByRole("alertdialog");
     expect(dialogo).toHaveTextContent("Nadakki AI Suite");
     expect(dialogo).toHaveTextContent("ID 1491377817391084");
+    expect(dialogo).toHaveTextContent("ID act_898798596611548");
+    expect(dialogo).toHaveTextContent("ID 1201015699264466");
+    expect(dialogo).toHaveTextContent("no publica contenido ni activa campañas");
     fireEvent.click(screen.getByRole("button", { name: "Confirmar estos activos" }));
     await waitFor(() => expect(screen.getByTestId("meta-estado")).toHaveTextContent("Listo para publicar"));
     const sel = llamadas.find((l) => l.method === "POST");
