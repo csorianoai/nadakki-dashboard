@@ -169,9 +169,9 @@ export default function MarketingWhatsAppPage() {
 
       {tenantId?.trim() && (
         <>
-          <Bandeja tenantId={tenantId} />
-          <Plantillas tenantId={tenantId} />
-          <HistorialContacto tenantId={tenantId} />
+          <Bandeja key={tenantId} tenantId={tenantId} />
+          <Plantillas key={tenantId} tenantId={tenantId} />
+          <HistorialContacto key={tenantId} tenantId={tenantId} />
         </>
       )}
 
