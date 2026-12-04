@@ -298,6 +298,9 @@ export default function IntegrationsPage() {
       <NavigationBar backHref="/marketing">
         <span className="text-sm text-gray-400">Integraciones</span>
       </NavigationBar>
+      <Link href="/marketing/integrations/interruptores" className="inline-flex items-center gap-1 text-sm text-teal-300 mb-4">
+        Interruptores de Marketing (qué puede actuar en real) <ArrowRight className="w-4 h-4" />
+      </Link>
 
       <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between mb-8">
         <div className="flex items-start gap-4">
