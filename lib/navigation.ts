@@ -195,6 +195,7 @@ export const PESTANAS_MARKETING: PestanaMarketing[] = [
     prefijos: ["/leads", "/segments", "/audiences", "/marketing/leads", "/marketing/segments", "/marketing/audience-builder"],
     paginas: [
       { href: "/leads", label: "Leads" },
+      { href: "/marketing/leads", label: "Leads del sitio y redes", keywords: ["crm", "formulario", "consentimiento"] },
       { href: "/leads/pipeline", label: "Embudo de leads" },
       { href: "/segments", label: "Segmentos" },
       { href: "/audiences", label: "Audiencias" },
