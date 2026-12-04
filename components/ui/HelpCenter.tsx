@@ -14,17 +14,17 @@ const API_URL = "";
 
 const QUICK_LINKS = [
   { name: "Campaign Builder", href: "/marketing/campaign-builder" },
-  { name: "Conexiones Social", href: "/social/connections" },
+  { name: "Conexiones sociales", href: "/social/connections" },
   { name: "AI Agents", href: "/marketing/agents" },
   { name: "Workflows", href: "/workflows" },
 ];
 
 const SUGGESTED_QUESTIONS = [
-  "Como creo una campana de marketing?",
-  "Como conecto mis redes sociales?",
-  "Que agentes de IA hay disponibles?",
-  "Como funciona el sistema de workflows?",
-  "Cuantos agentes tiene la plataforma?",
+  "¿Cómo creo una campaña de marketing?",
+  "¿Cómo conecto mis redes sociales?",
+  "¿Qué agentes de IA hay disponibles?",
+  "¿Cómo funciona el sistema de workflows?",
+  "¿Cuántos agentes tiene la plataforma?",
 ];
 
 interface Message {
@@ -41,7 +41,7 @@ export default function HelpCenter() {
     {
       id: "welcome",
       role: "assistant",
-      content: "Hola! Soy el asistente de NADAKKI. Puedo ayudarte con cualquier pregunta sobre la plataforma: campanas, agentes de IA, conexiones sociales, workflows y mas. Como puedo ayudarte?",
+      content: "¡Hola! Soy el asistente de NADAKKI. Puedo ayudarte con cualquier pregunta sobre la plataforma: campañas, agentes de IA, conexiones sociales, workflows y más. ¿Cómo puedo ayudarte?",
       timestamp: new Date()
     }
   ]);
@@ -157,7 +157,7 @@ export default function HelpCenter() {
                   <div>
                     <h3 className="text-white font-bold">Asistente NADAKKI</h3>
                     <p className="text-xs text-green-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> En linea
+                      <span className="w-1.5 h-1.5 rounded-full bg-green-400"></span> En línea
                     </p>
                   </div>
                 </div>
@@ -270,10 +270,10 @@ export default function HelpCenter() {
 }
 
 function getLocalResponse(question: string): string {
-  const q = question.toLowerCase();
+  const q = question.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   
   if (q.includes("campana") || q.includes("campaign")) {
-    return "Para crear una campana de marketing:\n\n1. Ve a Marketing > Campaign Builder\n2. Sigue el wizard de 4 pasos:\n   - Compose: Define nombre, canal y contenido\n   - Schedule: Programa cuando enviar\n   - Target: Selecciona tu audiencia\n   - Review: Revisa y lanza\n\nPuedes usar IA para generar el contenido automaticamente con el boton 'Generar con IA'.";
+    return "Para crear una campaña de marketing:\n\n1. Ve a Marketing > Campaign Builder\n2. Sigue el wizard de 4 pasos:\n   - Compose: Define nombre, canal y contenido\n   - Schedule: Programa cuándo enviar\n   - Target: Selecciona tu audiencia\n   - Review: Revisa y lanza\n\nPuedes usar IA para generar el contenido automáticamente con el botón 'Generar con IA'.";
   }
   
   if (q.includes("social") || q.includes("red") || q.includes("conectar") || q.includes("facebook") || q.includes("instagram")) {
@@ -281,21 +281,21 @@ function getLocalResponse(question: string): string {
   }
   
   if (q.includes("agente") || q.includes("agent")) {
-    return "NADAKKI tiene 245 agentes de IA distribuidos en 20 cores especializados:\n\n- Marketing: 36 agentes\n- Legal: 33 agentes\n- Logistica: 24 agentes\n- Contabilidad: 23 agentes\n- Y muchos mas...\n\nCada agente esta entrenado para tareas especificas. Puedes ver todos los agentes en el sidebar izquierdo.";
+    return "NADAKKI tiene 245 agentes de IA distribuidos en 20 cores especializados:\n\n- Marketing: 36 agentes\n- Legal: 33 agentes\n- Logística: 24 agentes\n- Contabilidad: 23 agentes\n- Y muchos más...\n\nCada agente está entrenado para tareas específicas. Puedes ver todos los agentes en el sidebar izquierdo.";
   }
   
   if (q.includes("workflow")) {
-    return "Los workflows son secuencias automatizadas de agentes:\n\n1. Campaign Optimization\n2. Customer Acquisition\n3. Content Performance\n4. Social Media Intelligence\n5. Email Automation\n6. Y 5 mas...\n\nCada workflow combina multiples agentes para completar tareas complejas de forma automatica. Ve a Workflows en el menu principal.";
+    return "Los workflows son secuencias automatizadas de agentes:\n\n1. Campaign Optimization\n2. Customer Acquisition\n3. Content Performance\n4. Social Media Intelligence\n5. Email Automation\n6. Y 5 más...\n\nCada workflow combina múltiples agentes para completar tareas complejas de forma automática. Ve a Workflows en el menú principal.";
   }
   
   if (q.includes("cuanto") || q.includes("total")) {
-    return "NADAKKI AI Suite cuenta con:\n\n- 245 agentes de IA\n- 20 cores especializados\n- 10 workflows automatizados\n- Soporte multi-tenant\n- Integracion con redes sociales\n\nTodo conectado a APIs reales y listo para produccion.";
+    return "NADAKKI AI Suite cuenta con:\n\n- 245 agentes de IA\n- 20 cores especializados\n- 10 workflows automatizados\n- Soporte multi-tenant\n- Integración con redes sociales\n\nTodo conectado a APIs reales y listo para producción.";
   }
   
   if (q.includes("help") || q.includes("ayuda")) {
-    return "Puedo ayudarte con:\n\n- Crear campanas de marketing\n- Conectar redes sociales\n- Usar agentes de IA\n- Ejecutar workflows\n- Navegar la plataforma\n\nSimplemente preguntame lo que necesites!";
+    return "Puedo ayudarte con:\n\n- Crear campañas de marketing\n- Conectar redes sociales\n- Usar agentes de IA\n- Ejecutar workflows\n- Navegar la plataforma\n\nSimplemente pregúntame lo que necesites.";
   }
   
-  return "Gracias por tu pregunta. Puedo ayudarte con:\n\n- Campanas de marketing (Campaign Builder)\n- Conexiones de redes sociales\n- Agentes de IA (245 disponibles)\n- Workflows automatizados\n- Navegacion de la plataforma\n\nPor favor, se mas especifico o selecciona una de las opciones de acceso rapido abajo.";
+  return "Gracias por tu pregunta. Puedo ayudarte con:\n\n- Campañas de marketing (Campaign Builder)\n- Conexiones de redes sociales\n- Agentes de IA (245 disponibles)\n- Workflows automatizados\n- Navegación de la plataforma\n\nPor favor, sé más específico o selecciona una de las opciones de acceso rápido abajo.";
 }
 

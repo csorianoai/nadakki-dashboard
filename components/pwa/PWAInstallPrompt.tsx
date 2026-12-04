@@ -96,7 +96,7 @@ export function PWAInstallPrompt() {
               {isPending ? <Skeleton className="inline-block h-5 w-32 bg-slate-700" label="Instalar" /> : installTitle}
             </h3>
             <p className="text-sm text-slate-400 mt-1">
-              Instala la app para acceso rapido desde tu pantalla de inicio.
+              Instala la app para acceso rápido desde tu pantalla de inicio.
             </p>
             <div className="flex gap-2 mt-3">
               <button

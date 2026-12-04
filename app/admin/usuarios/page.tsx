@@ -18,7 +18,18 @@ export default function AdminUsuariosPage() {
     setTid((token && decodeJWT(token)?.tid) || null);
   }, [isAuthenticated]);
 
-  if (isLoading || !isAuthenticated || !ROLES_ADMIN.has(role) || !tid) return null;
+  // Nunca una pantalla en blanco: cada caso dice qué pasa (CX-06).
+  const estado = (texto: string) => (
+    <main className="p-6">
+      <p data-testid="usuarios-estado" role="status" className="rounded border p-3">{texto}</p>
+    </main>
+  );
+  if (isLoading) return estado("Verificando sesión…");
+  if (!isAuthenticated) return estado("Inicia sesión para gestionar usuarios y roles.");
+  if (!ROLES_ADMIN.has(role)) {
+    return estado(`Tu rol (${role || "sin rol"}) no tiene permiso para gestionar usuarios y roles.`);
+  }
+  if (!tid) return estado("No se pudo determinar la empresa activa de tu sesión. Cierra sesión y vuelve a entrar.");
   return (
     <main className="p-6">
       <UsuariosAdmin tenantId={tid} />

@@ -18,6 +18,7 @@ export class ErrorApi extends Error {}
 
 function mensaje(estado: number, cuerpo: unknown): string {
   const d = (cuerpo as { detail?: unknown } | null)?.detail;
+  if (estado === 401) return "Tu sesión expiró. Vuelve a iniciar sesión (HTTP 401).";
   if (estado === 403) return "Tu sesión no tiene permiso de plataforma para gestionar usuarios (HTTP 403).";
   if (typeof d === "string" && d) return `${d} (HTTP ${estado})`;
   return `El servidor rechazó la operación (HTTP ${estado}).`;
