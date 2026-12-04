@@ -8,8 +8,10 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import Interruptores from "@/app/marketing/integrations/interruptores/page";
 
-jest.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenantId: "406def84-c76d-5b87-8e40-f7d412929c40" }) }));
-jest.mock("@/lib/auth/token-storage", () => ({ tokenStorage: { getAccessToken: () => "jwt-de-sesion" } }));
+let mockTenantId = "406def84-c76d-5b87-8e40-f7d412929c40";
+let mockToken = "jwt-de-sesion";
+jest.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenantId: mockTenantId }) }));
+jest.mock("@/lib/auth/token-storage", () => ({ tokenStorage: { getAccessToken: () => mockToken } }));
 
 const meta = (encendido: boolean, version: number) => ({ encendido, version, motivo: null, actualizado_por: "u", actualizado_en: "x" });
 function estado(o: Record<string, unknown> = {}) {
@@ -28,6 +30,8 @@ let respuestas: Array<{ status: number; body: unknown }>;
 let llamadas: Array<{ url: string; method: string; body?: string; headers: Record<string, string> }>;
 
 beforeEach(() => {
+  mockTenantId = "406def84-c76d-5b87-8e40-f7d412929c40";
+  mockToken = "jwt-de-sesion";
   respuestas = [];
   llamadas = [];
   global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
@@ -83,4 +87,50 @@ test("sin permiso no hay botones y la parada de emergencia se anuncia", async ()
   expect(await screen.findByText(/Parada de emergencia global activa/)).toBeTruthy();
   expect(screen.queryByText("Encender")).toBeNull();
   expect(screen.queryByText("Apagar")).toBeNull();
+});
+
+test("cambiar de institución descarta la confirmación y bloquea un tenant no coincidente", async () => {
+  const { rerender } = render(<Interruptores />);
+  fireEvent.click(await screen.findByLabelText("Encender Envío de correo (Institución)"));
+  fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Prueba" } });
+  fireEvent.click(screen.getByLabelText(/Confirmo que esto permite acciones reales/));
+  mockTenantId = "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee";
+  rerender(<Interruptores />);
+  expect(await screen.findByText(/No se pudo verificar la institución/)).toBeTruthy();
+  expect(screen.queryByText("Confirmar y encender")).toBeNull();
+  expect(llamadas.some(l => l.method === "PUT")).toBe(false);
+});
+
+test("un token cambiado desde la lectura impide modificar con una confirmación anterior", async () => {
+  render(<Interruptores />);
+  fireEvent.click(await screen.findByLabelText("Encender Envío de correo (Institución)"));
+  fireEvent.change(screen.getByLabelText("Motivo"), { target: { value: "Prueba" } });
+  fireEvent.click(screen.getByLabelText(/Confirmo que esto permite acciones reales/));
+  mockToken = "jwt-nueva-sesion";
+  fireEvent.click(screen.getByText("Confirmar y encender"));
+  expect(await screen.findByText(/La sesión cambió/)).toBeTruthy();
+  expect(llamadas.some(l => l.method === "PUT")).toBe(false);
+});
+
+test("sin esquema aplicado no aparecen acciones de modificación", async () => {
+  (global.fetch as jest.Mock).mockImplementation(async () => ({
+    ok: true, status: 200, json: async () => estado({ esquema_aplicado: false }),
+  }));
+  render(<Interruptores />);
+  expect(await screen.findByText(/migración de interruptores no está aplicada/)).toBeTruthy();
+  expect(screen.queryByText("Encender")).toBeNull();
+  expect(screen.queryByText("Apagar")).toBeNull();
+});
+
+test("fallo de red al modificar no se interpreta como éxito", async () => {
+  const original = global.fetch;
+  (global.fetch as jest.Mock).mockImplementationOnce(async (url: string, init?: RequestInit) => ({
+    ok: true, status: 200, json: async () => estado(),
+  }));
+  render(<Interruptores />);
+  const boton = await screen.findByLabelText("Apagar Envío por WhatsApp (Institución)");
+  (original as jest.Mock).mockRejectedValueOnce(new Error("red"));
+  fireEvent.click(boton);
+  expect(await screen.findByText(/No se pudo confirmar el cambio/)).toBeTruthy();
+  expect(await screen.findByLabelText("Apagar Envío por WhatsApp (Institución)")).toBeTruthy();
 });
