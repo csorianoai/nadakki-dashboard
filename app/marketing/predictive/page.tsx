@@ -44,30 +44,30 @@ export default function PredictivePage() {
         <Brain className="w-16 h-16 text-gray-600 mx-auto mb-6" />
         <h2 className="text-xl font-semibold text-white mb-2">Modelos predictivos no configurados</h2>
         <p className="text-gray-400 max-w-lg mx-auto mb-4">
-          Las metricas predictivas requieren datos historicos de campanas, conversiones y comportamiento de usuarios.
-          Una vez que tengas suficientes datos, los modelos de IA generaran predicciones automaticamente.
+          Las métricas predictivas requieren datos históricos de campañas, conversiones y comportamiento de usuarios.
+          Una vez que tengas suficientes datos, los modelos de IA generarán predicciones automáticamente.
         </p>
 
         <div className="grid grid-cols-3 gap-6 max-w-2xl mx-auto mt-12">
           <GlassCard className="p-5 text-center">
             <TrendingUp className="w-8 h-8 text-purple-400 mx-auto mb-3" />
-            <h3 className="text-white font-medium mb-1">Proyeccion de Revenue</h3>
+            <h3 className="text-white font-medium mb-1">Proyección de Revenue</h3>
             <p className="text-gray-500 text-xs">Predicción semanal con intervalo de confianza del 95%</p>
           </GlassCard>
           <GlassCard className="p-5 text-center">
             <Users className="w-8 h-8 text-blue-400 mx-auto mb-3" />
             <h3 className="text-white font-medium mb-1">Segmentos Predictivos</h3>
-            <p className="text-gray-500 text-xs">Probabilidad de conversion y riesgo de churn por segmento</p>
+            <p className="text-gray-500 text-xs">Probabilidad de conversión y riesgo de churn por segmento</p>
           </GlassCard>
           <GlassCard className="p-5 text-center">
             <AlertTriangle className="w-8 h-8 text-red-400 mx-auto mb-3" />
             <h3 className="text-white font-medium mb-1">Alertas de Churn</h3>
-            <p className="text-gray-500 text-xs">Deteccion temprana de clientes en riesgo de abandono</p>
+            <p className="text-gray-500 text-xs">Detección temprana de clientes en riesgo de abandono</p>
           </GlassCard>
         </div>
 
         <p className="text-gray-600 text-sm mt-12">
-          Requisitos: al menos 30 dias de datos de campanas y 100+ contactos activos.
+          Requisitos: al menos 30 días de datos de campañas y 100+ contactos activos.
         </p>
       </div>
     </div>

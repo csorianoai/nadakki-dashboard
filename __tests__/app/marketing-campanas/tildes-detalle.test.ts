@@ -9,7 +9,12 @@ const MAL: Array<[string, RegExp[]]> = [
   ["app/marketing/campaigns/[id]/page.tsx", [/"Campana no encontrada"/, />Informacion</, />Estadisticas</]],
   ["app/marketing/predictive/page.tsx", [/Prediccion semanal/]],
   ["app/marketing/segments/page.tsx", [/Dias desde/, /ultima (actividad|interaccion)/, /Numero (total|de empleados)/, /Tamano de/, /"Pais"/, /Puntuacion basada/]],
-  ["app/marketing/ab-testing/page.tsx", [/Diseno Visual/]],
+  ["app/marketing/ab-testing/page.tsx", [/Diseno Visual/, /Horario de Envio/]],
+  ["app/marketing/predictive/page.tsx", [/\bmetricas\b/, /\bhistoricos\b/, /\bcampanas\b/, /\bgeneraran\b/, /\bautomaticamente\b/, /Proyeccion de/, /de conversion\b/, /Deteccion temprana/, /30 dias/]],
+  ["app/marketing/segments/page.tsx", [/\bultimos\b/, /\bdias\b/, /\bsuscripcion\b/, /se registro el usuario/, /Nivel de interaccion/, /\bdespues\b/, /\bminimo\b/, /\bmaximo\b/, /\bcondicion\b/i, /\bmas\.\.\./, /campanas<\/span>/]],
+  ["app/marketing/agents/[agentId]/page.tsx", [/en produccion/]],
+  ["app/marketing/segments/page.tsx", [/Plantillas rapidas/, /tu busqueda/]],
+  ["app/marketing/ab-testing/page.tsx", [/estadisticamente/, /\btrafico\b/, /confirm\("Eliminar este experimento\?"/]],
 ];
 
 describe("tildes pendientes en detalle de marketing (CX-10)", () => {

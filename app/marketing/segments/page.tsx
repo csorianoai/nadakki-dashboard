@@ -80,14 +80,14 @@ interface Notification {
 const FIELD_OPTIONS = [
   { id: "activity_days", label: "Días desde última actividad", type: "number", weight: 0.2, tooltip: "Días desde la última interacción con la plataforma" },
   { id: "total_purchases", label: "Total de compras", type: "number", weight: 0.3, tooltip: "Número total de compras realizadas" },
-  { id: "email_opens", label: "Emails abiertos (30d)", type: "number", weight: 0.18, tooltip: "Emails abiertos en los ultimos 30 dias" },
+  { id: "email_opens", label: "Emails abiertos (30d)", type: "number", weight: 0.18, tooltip: "Emails abiertos en los últimos 30 días" },
   { id: "lead_score", label: "Lead Score", type: "number", weight: 0.25, tooltip: "Puntuación basada en actividad, engagement y conversiones (0-100)" },
-  { id: "plan_type", label: "Tipo de plan", type: "select", weight: 0.4, options: ["free", "starter", "pro", "enterprise"], tooltip: "Nivel de suscripcion del usuario" },
-  { id: "signup_date", label: "Fecha de registro", type: "date", weight: 0.22, tooltip: "Fecha en que se registro el usuario" },
+  { id: "plan_type", label: "Tipo de plan", type: "select", weight: 0.4, options: ["free", "starter", "pro", "enterprise"], tooltip: "Nivel de suscripción del usuario" },
+  { id: "signup_date", label: "Fecha de registro", type: "date", weight: 0.22, tooltip: "Fecha en que se registró el usuario" },
   { id: "country", label: "País", type: "text", weight: 0.15, tooltip: "País de origen del usuario" },
   { id: "industry", label: "Industria", type: "text", weight: 0.2, tooltip: "Sector o industria de la empresa" },
   { id: "company_size", label: "Tamaño de empresa", type: "select", weight: 0.25, options: ["1-10", "11-50", "51-200", "201-500", "500+"], tooltip: "Número de empleados" },
-  { id: "engagement_level", label: "Nivel de engagement", type: "select", weight: 0.35, options: ["cold", "warm", "hot"], tooltip: "Nivel de interaccion con la plataforma" },
+  { id: "engagement_level", label: "Nivel de engagement", type: "select", weight: 0.35, options: ["cold", "warm", "hot"], tooltip: "Nivel de interacción con la plataforma" },
   { id: "lifetime_value", label: "Valor de vida (LTV)", type: "number", weight: 0.28, tooltip: "Valor total generado por el cliente" },
   { id: "churn_risk", label: "Riesgo de churn", type: "select", weight: 0.32, options: ["low", "medium", "high"], tooltip: "Probabilidad de abandono" },
 ];
@@ -117,9 +117,9 @@ const OPERATORS: Record<string, Array<{ id: string; label: string }>> = {
   ],
   date: [
     { id: "before", label: "antes de" },
-    { id: "after", label: "despues de" },
+    { id: "after", label: "después de" },
     { id: "between", label: "entre" },
-    { id: "last_days", label: "ultimos X dias" },
+    { id: "last_days", label: "últimos X días" },
     { id: "exactly", label: "exactamente" },
   ],
 };
@@ -127,7 +127,7 @@ const OPERATORS: Record<string, Array<{ id: string; label: string }>> = {
 const PRESET_SEGMENTS = [
   { 
     name: "Usuarios Activos", 
-    desc: "Actividad en ultimos 30 dias", 
+    desc: "Actividad en últimos 30 días",
     size: 8230, 
     conversion: 0.12,
     groups: [{ id: "g1", type: "AND" as const, conditions: [{ id: "c1", field: "activity_days", operator: "lte", value: "30" }] }]
@@ -144,7 +144,7 @@ const PRESET_SEGMENTS = [
   },
   { 
     name: "En Riesgo de Churn", 
-    desc: "Alto riesgo + inactivos 45+ dias", 
+    desc: "Alto riesgo + inactivos 45+ días",
     size: 1240, 
     conversion: 0.05,
     groups: [{ id: "g1", type: "AND" as const, conditions: [
@@ -244,30 +244,30 @@ const validateSegment = (name: string, groups: ConditionGroup[]): ValidationResu
   const errors: string[] = [];
   
   if (!name.trim()) errors.push("Nombre del segmento requerido");
-  if (name.trim().length < 3) errors.push("Nombre muy corto (minimo 3 caracteres)");
-  if (name.trim().length > 50) errors.push("Nombre muy largo (maximo 50 caracteres)");
+  if (name.trim().length < 3) errors.push("Nombre muy corto (mínimo 3 caracteres)");
+  if (name.trim().length > 50) errors.push("Nombre muy largo (máximo 50 caracteres)");
   
   if (groups.length === 0) errors.push("Agrega al menos un grupo de condiciones");
   
   let totalConditions = 0;
   groups.forEach((group, gi) => {
     if (group.conditions.length === 0) {
-      errors.push(`Grupo ${gi + 1}: agrega al menos una condicion`);
+      errors.push(`Grupo ${gi + 1}: agrega al menos una condición`);
     }
     
     group.conditions.forEach((cond, ci) => {
       totalConditions++;
       if (!cond.value.trim()) {
-        errors.push(`Grupo ${gi + 1}, Condicion ${ci + 1}: valor requerido`);
+        errors.push(`Grupo ${gi + 1}, Condición ${ci + 1}: valor requerido`);
       }
       if (cond.operator === "between" && !cond.value.includes(",")) {
-        errors.push(`Grupo ${gi + 1}, Condicion ${ci + 1}: formato 'entre' necesita dos valores separados por coma`);
+        errors.push(`Grupo ${gi + 1}, Condición ${ci + 1}: formato 'entre' necesita dos valores separados por coma`);
       }
     });
   });
   
   if (totalConditions > 15) {
-    errors.push("Demasiadas condiciones (maximo 15). Considera simplificar el segmento.");
+    errors.push("Demasiadas condiciones (máximo 15). Considera simplificar el segmento.");
   }
   
   return { valid: errors.length === 0, errors };
@@ -896,7 +896,7 @@ export default function SegmentsPage() {
                       <p className="text-red-400 font-medium text-sm">Corrige los siguientes errores:</p>
                       <ul className="text-red-300 text-xs mt-1 space-y-1">
                         {validationErrors.slice(0, 3).map((err, i) => <li key={i}> {err}</li>)}
-                        {validationErrors.length > 3 && <li> +{validationErrors.length - 3} mas...</li>}
+                        {validationErrors.length > 3 && <li> +{validationErrors.length - 3} más...</li>}
                       </ul>
                     </div>
                   </div>
@@ -922,7 +922,7 @@ export default function SegmentsPage() {
               {/* Presets */}
               <div className="mb-4">
                 <div className="flex items-center justify-between mb-3">
-                  <label className="text-sm text-gray-400">Plantillas rapidas</label>
+                  <label className="text-sm text-gray-400">Plantillas rápidas</label>
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {PRESET_SEGMENTS?.map((p, i) => (
@@ -948,7 +948,7 @@ export default function SegmentsPage() {
                           <select value={group.type} onChange={(e) => updateGroupType(group.id, e.target.value as "AND" | "OR")}
                             className="ml-2 px-2 py-1 bg-white/10 border border-white/10 rounded text-xs text-white">
                             <option value="AND">Todas las condiciones (AND)</option>
-                            <option value="OR">Cualquier condicion (OR)</option>
+                            <option value="OR">Cualquier condición (OR)</option>
                           </select>
                         </div>
                         <button onClick={() => removeConditionGroup(group.id)} className="p-1 hover:bg-red-500/20 rounded text-red-400">
@@ -1012,7 +1012,7 @@ export default function SegmentsPage() {
 
                       <button onClick={() => addCondition(group.id)}
                         className="mt-3 flex items-center gap-2 px-3 py-1.5 bg-white/5 hover:bg-white/10 rounded-lg text-gray-400 text-xs">
-                        <Plus className="w-3 h-3" /> Agregar condicion
+                        <Plus className="w-3 h-3" /> Agregar condición
                       </button>
                     </div>
                   ))}
@@ -1099,7 +1099,7 @@ export default function SegmentsPage() {
       ) : filteredSegments.length === 0 ? (
         <div className="text-center py-20">
           <Users className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-          <p className="text-gray-400">No hay segmentos que coincidan con tu busqueda</p>
+          <p className="text-gray-400">No hay segmentos que coincidan con tu búsqueda</p>
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-4">
@@ -1153,7 +1153,7 @@ export default function SegmentsPage() {
 
                 {segment.stats.campaigns_used > 0 && (
                   <div className="flex items-center gap-4 text-xs text-gray-500 mb-3">
-                    <span>Usado en {segment.stats.campaigns_used} campanas</span>
+                    <span>Usado en {segment.stats.campaigns_used} campañas</span>
                     <span>Open: {(segment.stats.avg_open_rate * 100).toFixed(0)}%</span>
                     <span>Click: {(segment.stats.avg_click_rate * 100).toFixed(0)}%</span>
                   </div>

@@ -62,7 +62,7 @@ const EXPERIMENT_TYPES = [
   { id: "subject", label: "Asunto de Email", icon: "-", desc: "Prueba diferentes asuntos" },
   { id: "content", label: "Contenido", icon: "-", desc: "Prueba variaciones de texto" },
   { id: "cta", label: "Call to Action", icon: "", desc: "Prueba botones y CTAs" },
-  { id: "timing", label: "Horario de Envio", icon: "", desc: "Prueba diferentes horarios" },
+  { id: "timing", label: "Horario de Envío", icon: "", desc: "Prueba diferentes horarios" },
   { id: "design", label: "Diseño Visual", icon: "", desc: "Prueba layouts y colores" },
 ];
 
@@ -235,7 +235,7 @@ export default function ABTestingPage() {
   };
 
   const deleteExperiment = (id: string) => {
-    if (!confirm("Eliminar este experimento?")) return;
+    if (!confirm("¿Eliminar este experimento?")) return;
     setExperiments(experiments.filter(exp => exp.id !== id));
     setSelectedExperiment(null);
     addNotification("success", "Experimento eliminado");
@@ -476,7 +476,7 @@ export default function ABTestingPage() {
                     </div>
                     {selectedExperiment.confidence >= 95 && (
                       <p className="text-xs text-green-400 mt-1 flex items-center gap-1">
-                        <CheckCircle className="w-3 h-3" /> Resultado estadisticamente significativo
+                        <CheckCircle className="w-3 h-3" /> Resultado estadísticamente significativo
                       </p>
                     )}
                   </div>
@@ -509,7 +509,7 @@ export default function ABTestingPage() {
                               )}
                             </div>
                           </div>
-                          <span className="text-sm text-gray-500">{variant.traffic}% trafico</span>
+                          <span className="text-sm text-gray-500">{variant.traffic}% tráfico</span>
                         </div>
                         
                         <p className="text-sm text-gray-400 mb-3 px-13">{variant.content}</p>

@@ -157,7 +157,7 @@ export default function AgentDetailPage() {
       <div className="grid grid-cols-2 gap-6">
         <GlassCard className="p-6">
           <h3 className="text-lg font-bold text-white mb-4">Ejecutar Agente</h3>
-          <p className="text-sm text-gray-400 mb-6">Ejecuta este agente con datos de prueba o en produccion.</p>
+          <p className="text-sm text-gray-400 mb-6">Ejecuta este agente con datos de prueba o en producción.</p>
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={executeAgent} disabled={executing}
             className={`w-full py-4 rounded-xl font-bold text-white flex items-center justify-center gap-2 ${executing ? "bg-gray-600" : "bg-gradient-to-r from-cyan-500 to-blue-500"}`}>
             {executing ? <><Loader2 className="w-5 h-5 animate-spin" /> Ejecutando...</> : <><Play className="w-5 h-5" /> Ejecutar Ahora</>}
