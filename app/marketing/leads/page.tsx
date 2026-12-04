@@ -13,6 +13,7 @@ import StatCard from "@/components/ui/StatCard";
 import { useTenant } from "@/contexts/TenantContext";
 import { tokenStorage } from "@/lib/auth/token-storage";
 import SeguimientoLead from "./SeguimientoLead";
+import EnlaceInvitaciones from "./EnlaceInvitaciones";
 
 type Prioridad = "alta" | "media" | "baja";
 
@@ -155,6 +156,7 @@ export default function MarketingLeadsPage() {
           <h1 className="text-3xl font-bold text-white">Leads</h1>
           <p className="text-gray-400">Formulario del sitio y redes sociales, con consentimiento y origen de cada lead</p>
         </div>
+        <div className="ml-auto"><EnlaceInvitaciones /></div>
       </div>
 
       {loading ? (
