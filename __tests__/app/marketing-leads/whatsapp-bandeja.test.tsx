@@ -7,7 +7,8 @@ import React from "react";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
 import Page from "@/app/marketing/whatsapp/page";
 
-jest.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenantId: "406def84-c76d-5b87-8e40-f7d412929c40" }) }));
+let tenantActual = "406def84-c76d-5b87-8e40-f7d412929c40";
+jest.mock("@/contexts/TenantContext", () => ({ useTenant: () => ({ tenantId: tenantActual }) }));
 jest.mock("@/lib/auth/token-storage", () => ({ tokenStorage: { getAccessToken: () => "jwt-prueba" } }));
 jest.mock("@/components/ui/NavigationBar", () => () => null);
 
@@ -15,8 +16,11 @@ let llamadas: Array<{ url: string; method: string; body?: string; tenant?: strin
 let cola: unknown[] = [];
 const ok = (b: unknown) => ({ ok: true, status: 200, json: async () => b }) as Response;
 
+let aprobarRespuesta: Response | null = null;
 beforeEach(() => {
   llamadas = [];
+  aprobarRespuesta = null;
+  tenantActual = "406def84-c76d-5b87-8e40-f7d412929c40";
   cola = [
     { id: "wa_1", direction: "out", contact_id: "mc_1", kind: "text", body: "Hola Ana, te explico el plan", template_name: null,
       status: "pending_approval", needs_human: false, escalation_reason: null, created_at: "2026-12-02T12:00:00Z" },
@@ -28,6 +32,7 @@ beforeEach(() => {
     llamadas.push({ url, method, body: init?.body as string, tenant: new Headers(init?.headers).get("X-Tenant-ID") ?? undefined });
     if (url.endsWith("/config")) return ok({ status: "not_configured", whatsapp_live_enabled: false });
     if (url.endsWith("/cola")) return ok({ items: cola });
+    if (url.endsWith("/cola/wa_1/aprobar") && aprobarRespuesta) return aprobarRespuesta;
     if (url.endsWith("/cola/wa_1/aprobar")) { cola = cola.slice(1); return ok({ message_id: "wa_1", status: "simulated", dry_run: true }); }
     if (url.endsWith("/cola/wa_1/rechazar")) { cola = cola.slice(1); return ok({ message_id: "wa_1", action: "rechazar" }); }
     if (url.endsWith("/plantillas")) return ok({ plantillas: method === "GET" ? [{ name: "invitacion_legal", language: "es", category: "marketing", meta_status: "approved", param_count: 1 }] : [] });
@@ -94,4 +99,46 @@ test("cambiar el contacto invalida el historial y la autorización de revocació
   fireEvent.change(within(h).getByLabelText("ID del contacto"), { target: { value: "mc_2" } });
   expect(within(h).queryByText("Revocar consentimiento")).toBeNull();
   expect(llamadas.some((l) => l.url.includes("/consentimiento/revocar"))).toBe(false);
+});
+
+test("aprobar con status failed NO dice que se envió", async () => {
+  aprobarRespuesta = ok({ message_id: "wa_1", status: "failed", dry_run: false });
+  render(<Page />);
+  const bandeja = await screen.findByTestId("wa-bandeja");
+  fireEvent.click(await within(bandeja).findByText("Aprobar"));
+  const aviso = await within(bandeja).findByRole("status");
+  expect(aviso.textContent).toMatch(/falló|fallo|no se envió/i);
+  expect(aviso.textContent).not.toMatch(/Aprobado y enviado/);
+});
+
+test("aprobar con status sent dice que se envió de verdad", async () => {
+  aprobarRespuesta = ok({ message_id: "wa_1", status: "sent", dry_run: false });
+  render(<Page />);
+  const bandeja = await screen.findByTestId("wa-bandeja");
+  fireEvent.click(await within(bandeja).findByText("Aprobar"));
+  expect((await within(bandeja).findByRole("status")).textContent).toMatch(/enviado/i);
+});
+
+test("aprobar sin ser aprobador (403) explica que no tienes permiso", async () => {
+  aprobarRespuesta = { ok: false, status: 403, json: async () => ({ detail: "no_es_aprobador" }) } as Response;
+  render(<Page />);
+  const bandeja = await screen.findByTestId("wa-bandeja");
+  fireEvent.click(await within(bandeja).findByText("Aprobar"));
+  expect((await within(bandeja).findByRole("alert")).textContent).toMatch(/no tienes permiso para aprobar/i);
+});
+
+test("cambiar de tenant deja una sola bandeja y quita los borradores del tenant anterior", async () => {
+  const err = jest.spyOn(console, "error").mockImplementation(() => {});
+  tenantActual = "tenant-A";
+  const { rerender } = render(<Page />);
+  await screen.findByText("Hola Ana, te explico el plan");
+  cola = [{ ...(cola[0] as object), id: "wa_9", body: "Borrador de tenant-B" }];
+  tenantActual = "tenant-B";
+  rerender(<Page />);
+  await screen.findByText("Borrador de tenant-B");
+  expect(screen.getAllByTestId("wa-bandeja").length).toBe(1);
+  expect(screen.getAllByTestId("wa-plantillas").length).toBe(1);
+  expect(screen.queryByText("Hola Ana, te explico el plan")).toBeNull();
+  expect(err.mock.calls.some((c) => String(c[0]).includes("same key"))).toBe(false);
+  err.mockRestore();
 });
