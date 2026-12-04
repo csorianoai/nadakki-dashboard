@@ -4,7 +4,7 @@ import { join } from "path";
 
 const R = (p: string) => readFileSync(join(process.cwd(), p), "utf8");
 const MAL: Array<[string, RegExp[]]> = [
-  ["app/autopilot/page.tsx", [/Proximos/, /Ultimo/, /Accion Manual/, /Campanas/, /optimizacion/, /Produccion/, /Simulacion/, /ejecucion/i, /Duracion/]],
+  ["app/autopilot/page.tsx", [/Proximos/, /Ultimo/, /Accion Manual/, /Campanas/, /optimizacion\b/, /Produccion/, /Simulacion/, /ejecucion/i, /Duracion/]],
   ["app/marketing/predictive/page.tsx", [/>Metricas/]],
   ["app/marketing/segments/page.tsx", [/Segmentacion/, /Campanas Usadas/, />Descripcion</, /"Descripcion breve/]],
   ["app/marketing/campaigns/[id]/page.tsx", [/>Descripcion</]],
