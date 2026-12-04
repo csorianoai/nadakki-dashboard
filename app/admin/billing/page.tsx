@@ -154,7 +154,7 @@ export default function AdminBillingPage() {
     return (
       <div className="ndk-page ndk-fade-in">
         <NavigationBar backHref="/admin">
-          <TenantLabel prefix="Tenant: " className="text-sm text-gray-400" />
+          <TenantLabel prefix="Organización: " className="text-sm text-gray-400" />
         </NavigationBar>
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <h1 className="text-3xl font-bold text-white">Billing</h1>
@@ -174,7 +174,7 @@ export default function AdminBillingPage() {
     return (
       <div className="ndk-page ndk-fade-in">
         <NavigationBar backHref="/admin">
-          <TenantLabel prefix="Tenant: " className="text-sm text-gray-400" />
+          <TenantLabel prefix="Organización: " className="text-sm text-gray-400" />
         </NavigationBar>
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
           <h1 className="text-3xl font-bold text-white">Billing</h1>
@@ -192,7 +192,7 @@ export default function AdminBillingPage() {
   return (
     <div className="ndk-page ndk-fade-in">
       <NavigationBar backHref="/admin">
-        <TenantLabel prefix="Tenant: " className="text-sm text-gray-400" />
+        <TenantLabel prefix="Organización: " className="text-sm text-gray-400" />
       </NavigationBar>
       <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
         <h1 className="text-3xl font-bold text-white">Billing</h1>

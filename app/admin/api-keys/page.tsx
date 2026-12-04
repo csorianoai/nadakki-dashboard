@@ -87,7 +87,7 @@ export default function AdminApiKeysPage() {
   return (
     <div className="ndk-page ndk-fade-in">
       <NavigationBar backHref="/admin">
-        <TenantLabel prefix="Tenant: " className="text-sm text-gray-400" />
+        <TenantLabel prefix="Organización: " className="text-sm text-gray-400" />
         <button
           onClick={fetchKeys}
           disabled={loading}
