@@ -845,7 +845,7 @@ export default function SegmentsPage() {
               <Users className="w-8 h-8 text-green-400" />
             </div>
             <div>
-              <h1 className="text-3xl font-bold text-white">Segmentacion Avanzada</h1>
+              <h1 className="text-3xl font-bold text-white">Segmentación Avanzada</h1>
               <p className="text-gray-400">Crea segmentos dinamicos con prediccion de conversion</p>
             </div>
           </div>
@@ -872,7 +872,7 @@ export default function SegmentsPage() {
         <StatCard value={totalUsers.toLocaleString()} label="Total Usuarios" icon={<Users className="w-6 h-6 text-blue-400" />} color="#3b82f6" />
         <StatCard value={activeSegments.toString()} label="Segmentos Activos" icon={<Target className="w-6 h-6 text-green-400" />} color="#22c55e" />
         <StatCard value={avgConversionDisplay} label="Conversion Promedio" icon={<TrendingUp className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
-        <StatCard value={segments.reduce((acc, s) => acc + s.stats.campaigns_used, 0).toString()} label="Campanas Usadas" icon={<BarChart3 className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
+        <StatCard value={segments.reduce((acc, s) => acc + s.stats.campaigns_used, 0).toString()} label="Campañas Usadas" icon={<BarChart3 className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
       </div>
 
       {/* Builder */}
@@ -912,9 +912,9 @@ export default function SegmentsPage() {
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:border-green-500 focus:outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-2">Descripcion</label>
+                  <label className="block text-sm text-gray-400 mb-2">Descripción</label>
                   <input type="text" value={segmentDesc} onChange={(e) => setSegmentDesc(e.target.value)}
-                    placeholder="Descripcion breve del segmento"
+                    placeholder="Descripción breve del segmento"
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:border-green-500 focus:outline-none" />
                 </div>
               </div>

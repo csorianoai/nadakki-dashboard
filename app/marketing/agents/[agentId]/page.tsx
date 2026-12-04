@@ -192,7 +192,7 @@ export default function AgentDetailPage() {
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-              <div className="flex items-center gap-3"><CheckCircle className="w-4 h-4 text-green-400" /><span className="text-sm text-white">Ejecucion #{agent.executions - i + 1}</span></div>
+              <div className="flex items-center gap-3"><CheckCircle className="w-4 h-4 text-green-400" /><span className="text-sm text-white">Ejecución #{agent.executions - i + 1}</span></div>
               <div className="flex items-center gap-4"><span className="text-xs text-gray-500">Hace {i * 12} min</span><span className="text-xs text-green-400">Exitoso</span></div>
             </div>
           ))}

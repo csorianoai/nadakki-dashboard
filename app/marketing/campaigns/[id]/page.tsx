@@ -322,7 +322,7 @@ export default function CampaignDetailPage() {
                   <input type="text" value={campaign.subject || ""} onChange={(e) => setCampaign({ ...campaign, subject: e.target.value })} className="w-full px-4 py-2 rounded-lg" style={{ backgroundColor: bgPrimary, border: "1px solid " + borderColor, color: textPrimary }} />
                 </div>
                 <div>
-                  <label className="block text-sm mb-1" style={{ color: textMuted }}>Descripcion</label>
+                  <label className="block text-sm mb-1" style={{ color: textMuted }}>Descripción</label>
                   <textarea value={campaign.description || ""} onChange={(e) => setCampaign({ ...campaign, description: e.target.value })} rows={3} className="w-full px-4 py-2 rounded-lg" style={{ backgroundColor: bgPrimary, border: "1px solid " + borderColor, color: textPrimary }} />
                 </div>
               </div>

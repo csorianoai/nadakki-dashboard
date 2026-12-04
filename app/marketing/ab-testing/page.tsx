@@ -345,7 +345,7 @@ export default function ABTestingPage() {
                 <div>
                   <label className="block text-sm text-gray-400 mb-2">Descripcion</label>
                   <input type="text" value={expDesc} onChange={(e) => setExpDesc(e.target.value)}
-                    placeholder="Descripcion breve"
+                    placeholder="Descripción breve"
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:border-yellow-500 focus:outline-none" />
                 </div>
               </div>

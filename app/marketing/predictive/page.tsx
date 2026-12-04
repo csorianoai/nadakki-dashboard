@@ -34,7 +34,7 @@ export default function PredictivePage() {
             <Brain className="w-8 h-8 text-purple-400" />
           </div>
           <div>
-            <h1 className="text-3xl font-bold text-white">Metricas Predictivas</h1>
+            <h1 className="text-3xl font-bold text-white">Métricas Predictivas</h1>
             <p className="text-gray-400">Predicciones de IA para optimizar tus decisiones</p>
           </div>
         </div>
