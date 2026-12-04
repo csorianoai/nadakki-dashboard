@@ -319,10 +319,10 @@ export default function ABTestingPage() {
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-6 mb-8">
-        <StatCard value={runningExperiments.toString()} label="En Ejecucion" icon={<Play className="w-6 h-6 text-green-400" />} color="#22c55e" />
+        <StatCard value={runningExperiments.toString()} label="En Ejecución" icon={<Play className="w-6 h-6 text-green-400" />} color="#22c55e" />
         <StatCard value={completedExperiments.toString()} label="Completados" icon={<CheckCircle className="w-6 h-6 text-blue-400" />} color="#3b82f6" />
         <StatCard value={(avgImprovement > 0 ? "+" : "") + avgImprovement.toFixed(1) + "%"} label="Mejora Promedio" icon={<TrendingUp className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
-        <StatCard value={experiments.filter(e => e.confidence >= 95).length.toString()} label="Estadisticamente Significativos" icon={<Target className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
+        <StatCard value={experiments.filter(e => e.confidence >= 95).length.toString()} label="Estadísticamente Significativos" icon={<Target className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
       </div>
 
       {/* Builder */}
@@ -343,7 +343,7 @@ export default function ABTestingPage() {
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:border-yellow-500 focus:outline-none" />
                 </div>
                 <div>
-                  <label className="block text-sm text-gray-400 mb-2">Descripcion</label>
+                  <label className="block text-sm text-gray-400 mb-2">Descripción</label>
                   <input type="text" value={expDesc} onChange={(e) => setExpDesc(e.target.value)}
                     placeholder="Descripción breve"
                     className="w-full px-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-gray-500 focus:border-yellow-500 focus:outline-none" />
@@ -450,7 +450,7 @@ export default function ABTestingPage() {
                        selectedExperiment.status === "completed" ? "bg-blue-500/20 text-blue-400" :
                        selectedExperiment.status === "paused" ? "bg-yellow-500/20 text-yellow-400" :
                        "bg-gray-500/20 text-gray-400")}>
-                      {selectedExperiment.status === "running" ? "En Ejecucion" :
+                      {selectedExperiment.status === "running" ? "En Ejecución" :
                        selectedExperiment.status === "completed" ? "Completado" :
                        selectedExperiment.status === "paused" ? "Pausado" : "Borrador"}
                     </span>
@@ -464,7 +464,7 @@ export default function ABTestingPage() {
                 {selectedExperiment.status !== "draft" && (
                   <div className="mb-6">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="text-sm text-gray-400">Significancia Estadistica</span>
+                      <span className="text-sm text-gray-400">Significancia Estadística</span>
                       <span className={"font-bold " + (selectedExperiment.confidence >= 95 ? "text-green-400" : selectedExperiment.confidence >= 80 ? "text-yellow-400" : "text-gray-400")}>
                         {selectedExperiment.confidence.toFixed(1)}%
                       </span>

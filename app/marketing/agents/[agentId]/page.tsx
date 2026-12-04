@@ -151,7 +151,7 @@ export default function AgentDetailPage() {
         <StatCard value={agent.executions.toLocaleString()} label="Ejecuciones" icon={<Play className="w-6 h-6 text-green-400" />} color="#22c55e" />
         <StatCard value={agent.successRate} label="Tasa Exito" icon={<CheckCircle className="w-6 h-6 text-cyan-400" />} color="#06b6d4" />
         <StatCard value={agent.avgTime} label="Tiempo Prom" icon={<Clock className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
-        <StatCard value={agent.lastRun} label="Ultima Ejec" icon={<Zap className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
+        <StatCard value={agent.lastRun} label="Última Ejec" icon={<Zap className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
       </div>
 
       <div className="grid grid-cols-2 gap-6">
@@ -177,12 +177,12 @@ export default function AgentDetailPage() {
         </GlassCard>
 
         <GlassCard className="p-6">
-          <h3 className="text-lg font-bold text-white mb-4">Informacion del Agente</h3>
+          <h3 className="text-lg font-bold text-white mb-4">Información del Agente</h3>
           <div className="space-y-4">
             <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">ID</span><span className="text-white font-mono text-sm">{agent.id}</span></div>
-            <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">Categoria</span><span className="text-white">{agent.category}</span></div>
+            <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">Categoría</span><span className="text-white">{agent.category}</span></div>
             <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">Estado</span><StatusBadge status="active" label="Activo" size="sm" /></div>
-            <div className="flex justify-between py-3"><span className="text-gray-400">Version</span><span className="text-white">v2.1.0</span></div>
+            <div className="flex justify-between py-3"><span className="text-gray-400">Versión</span><span className="text-white">v2.1.0</span></div>
           </div>
         </GlassCard>
       </div>
