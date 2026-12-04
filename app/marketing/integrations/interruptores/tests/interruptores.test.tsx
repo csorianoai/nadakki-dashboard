@@ -5,7 +5,7 @@
  * recarga el estado; quien no puede cambiar no ve botones. El backend decide (SW-2); aquí solo se pide.
  */
 import React from "react";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
 import Interruptores from "@/app/marketing/integrations/interruptores/page";
 
 let mockTenantId = "406def84-c76d-5b87-8e40-f7d412929c40";
@@ -27,17 +27,19 @@ function estado(o: Record<string, unknown> = {}) {
   };
 }
 let respuestas: Array<{ status: number; body: unknown }>;
+let respuestaHistorial: { status: number; body: unknown };
 let llamadas: Array<{ url: string; method: string; body?: string; headers: Record<string, string> }>;
 
 beforeEach(() => {
   mockTenantId = "406def84-c76d-5b87-8e40-f7d412929c40";
   mockToken = "jwt-de-sesion";
   respuestas = [];
+  respuestaHistorial = { status: 200, body: { eventos: [] } };
   llamadas = [];
   global.fetch = jest.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     llamadas.push({ url, method, body: init?.body as string | undefined, headers: (init?.headers ?? {}) as Record<string, string> });
-    const r = method === "PUT" ? (respuestas.shift() ?? { status: 200, body: {} }) : { status: 200, body: estado() };
+    const r = method === "PUT" ? (respuestas.shift() ?? { status: 200, body: {} }) : url.endsWith("/eventos") ? respuestaHistorial : { status: 200, body: estado() };
     return { ok: r.status < 400, status: r.status, json: async () => r.body } as Response;
   }) as unknown as typeof fetch;
 });
@@ -76,7 +78,8 @@ test("apagar es inmediato con la versión vigente; un 409 avisa y recarga", asyn
   expect(await screen.findByText(/Otra persona cambió este interruptor/)).toBeTruthy();
   const put = llamadas.find((l) => l.method === "PUT")!;
   expect(JSON.parse(put.body!)).toEqual({ encendido: false, version_esperada: 3, alcance: "tenant", motivo: null, confirmar: false });
-  expect(llamadas.filter((l) => l.method === "GET").length).toBe(2);
+  await waitFor(() => expect(llamadas.filter((l) => l.url.endsWith("/interruptores")).length).toBe(2));
+  await waitFor(() => expect(llamadas.filter((l) => l.url.endsWith("/eventos")).length).toBe(2));
 });
 
 test("sin permiso no hay botones y la parada de emergencia se anuncia", async () => {
@@ -129,8 +132,70 @@ test("fallo de red al modificar no se interpreta como éxito", async () => {
   }));
   render(<Interruptores />);
   const boton = await screen.findByLabelText("Apagar Envío por WhatsApp (Institución)");
+  await screen.findByText("No hay cambios registrados.");
   (original as jest.Mock).mockRejectedValueOnce(new Error("red"));
   fireEvent.click(boton);
   expect(await screen.findByText(/No se pudo confirmar el cambio/)).toBeTruthy();
   expect(await screen.findByLabelText("Apagar Envío por WhatsApp (Institución)")).toBeTruthy();
+});
+
+const evento = (extra = {}) => ({ tenant_id: null, channel: "email", old_enabled: false, new_enabled: true,
+  old_version: 1, new_version: 2, actor: "aprobador", actor_role: "platform_superadmin", reason: "Motivo de prueba", created_at: "2026-12-04 12:00:00+00:00", ...extra });
+test("historial muestra contrato real, alcance, actor, motivo, fecha y último cambio", async () => {
+  respuestaHistorial.body = { eventos: [evento(), evento({ tenant_id: mockTenantId, old_enabled: null, actor: "institucion" })] };
+  render(<Interruptores />);
+  expect(await screen.findByText(/Plataforma · Apagado → Encendido/)).toBeTruthy();
+  expect(screen.getByText(/Institución · Sin estado previo → Encendido/)).toBeTruthy();
+  expect(screen.getByText(/aprobador \(platform_superadmin\).*2026-12-04 12:00:00\+00:00/)).toBeTruthy();
+  expect(screen.getAllByText(/Motivo: Motivo de prueba/)).toHaveLength(2);
+  expect(screen.getAllByText(/Último cambio: u · x/).length).toBeGreaterThan(0);
+  expect(llamadas.find(l => l.url.endsWith("/eventos"))?.headers.Authorization).toBe("Bearer jwt-de-sesion");
+});
+test.each([403, 500])("historial HTTP %s no bloquea el estado ni inventa cambios", async status => {
+  respuestaHistorial = { status, body: { detail: "rol_insuficiente" } };
+  render(<Interruptores />);
+  expect(await screen.findByText(status === 403 ? "Tu rol no permite consultar el historial." : "No se pudo verificar el historial.")).toBeTruthy();
+  expect(screen.getByTestId("canal-email")).toBeTruthy();
+});
+test.each([{ eventos: [evento({ tenant_id: "otro", actor: "NO_MOSTRAR" })] }, { eventos: [evento({ new_enabled: "true" })] }, { eventos: [null] }, {}])("rechaza historial ajeno o ilegible: %j", async body => {
+  respuestaHistorial.body = body; render(<Interruptores />);
+  expect(await screen.findByText("No se pudo verificar el historial.")).toBeTruthy();
+  expect(screen.queryByText(/NO_MOSTRAR/)).toBeNull();
+});
+test("un cambio recarga eventos nuevos, no solo el estado", async () => {
+  render(<Interruptores />); await screen.findByText("No hay cambios registrados.");
+  respuestaHistorial.body = { eventos: [evento({ actor: "CAMBIO_NUEVO" })] };
+  fireEvent.click(screen.getByLabelText("Apagar Envío por WhatsApp (Institución)"));
+  expect(await screen.findByText(/CAMBIO_NUEVO/)).toBeTruthy();
+  expect(llamadas.filter(l => l.url.endsWith("/eventos"))).toHaveLength(2);
+});
+test.each(["tenant", "sesion"])("descarta historial tardío tras cambiar %s", async cambio => {
+  let resolver!: (r: Response) => void;
+  const normal = (global.fetch as jest.Mock).getMockImplementation()!;
+  (global.fetch as jest.Mock).mockImplementation((url: string, init?: RequestInit) => url.endsWith("/eventos")
+    ? new Promise<Response>(r => { resolver = r; }) : normal(url, init));
+  const { rerender } = render(<Interruptores />);
+  await waitFor(() => expect(resolver).toBeDefined());
+  if (cambio === "tenant") { mockTenantId = "otra-institucion"; rerender(<Interruptores />); }
+  else mockToken = "otra-sesion";
+  await act(async () => resolver({ ok: true, status: 200, json: async () => ({ eventos: [evento({ actor: "RESPUESTA_ANTIGUA" })] }) } as Response));
+  expect(screen.queryByText(/RESPUESTA_ANTIGUA/)).toBeNull();
+});
+test("recargar después del PUT impide que una lectura antigua sobrescriba el historial", async () => {
+  let resolver!: (r: Response) => void; let lecturas = 0;
+  const normal = (global.fetch as jest.Mock).getMockImplementation()!;
+  (global.fetch as jest.Mock).mockImplementation((url: string, init?: RequestInit) => url.endsWith("/eventos") && ++lecturas === 1
+    ? new Promise<Response>(r => { resolver = r; }) : normal(url, init));
+  render(<Interruptores />); await waitFor(() => expect(resolver).toBeDefined());
+  respuestaHistorial.body = { eventos: [evento({ actor: "NUEVO" })] };
+  fireEvent.click(screen.getByLabelText("Apagar Envío por WhatsApp (Institución)"));
+  expect(await screen.findByText(/NUEVO/)).toBeTruthy();
+  await act(async () => resolver({ ok: true, status: 200, json: async () => ({ eventos: [evento({ actor: "VIEJO" })] }) } as Response));
+  expect(screen.queryByText(/VIEJO/)).toBeNull(); expect(screen.getByText(/NUEVO/)).toBeTruthy();
+});
+test("fallo de red del historial conserva el estado y lo anuncia", async () => {
+  const normal = (global.fetch as jest.Mock).getMockImplementation()!;
+  (global.fetch as jest.Mock).mockImplementation((url: string, init?: RequestInit) => url.endsWith("/eventos") ? Promise.reject(new Error("red")) : normal(url, init));
+  render(<Interruptores />); expect(await screen.findByText("No se pudo cargar el historial.")).toBeTruthy();
+  expect(screen.getByTestId("canal-email")).toBeTruthy();
 });

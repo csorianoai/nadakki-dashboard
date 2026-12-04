@@ -24,6 +24,14 @@ interface Estado {
   puede_cambiar_tenant: boolean; puede_cambiar_global: boolean;
 }
 type Alcance = "tenant" | "global";
+interface Evento { tenant_id: string | null; channel: string; old_enabled: boolean | null; new_enabled: boolean; old_version: number | null; new_version: number; actor: string; actor_role: string; reason: string | null; created_at: string }
+function eventoValido(e: Evento, tenantId: string): boolean {
+  return Boolean(e && (e.tenant_id === null || e.tenant_id === tenantId) && typeof e.channel === "string"
+    && (e.old_enabled === null || typeof e.old_enabled === "boolean") && typeof e.new_enabled === "boolean"
+    && (e.old_version === null || Number.isInteger(e.old_version)) && Number.isInteger(e.new_version)
+    && typeof e.actor === "string" && typeof e.actor_role === "string" && (e.reason === null || typeof e.reason === "string")
+    && typeof e.created_at === "string" && Number.isFinite(Date.parse(e.created_at.replace(" ", "T"))));
+}
 interface Pendiente { canal: string; alcance: Alcance; version: number }
 
 const NOMBRES: Record<string, string> = {
@@ -76,6 +84,7 @@ function Interruptor({ meta, alcance, canal, puede, onPedir, onApagar, ocupado }
     <div className="flex items-center gap-2 text-sm">
       <span className="text-gray-400 w-24">{etiqueta}</span>
       <span className={on ? "text-emerald-400" : "text-gray-300"}>{on ? "Encendido" : "Apagado"}</span>
+      {meta && <span className="text-xs text-gray-400">Último cambio: {meta.actualizado_por ?? "No registrado"} · {meta.actualizado_en ?? "No registrado"}</span>}
       {puede && (
         <button type="button" disabled={ocupado}
           aria-label={`${on ? "Apagar" : "Encender"} ${NOMBRES[canal] ?? canal} (${etiqueta})`}
@@ -98,6 +107,9 @@ function InterruptoresTenant({ tenantId }: { tenantId: string }) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  const [eventos, setEventos] = useState<Evento[]>([]);
+  const [historial, setHistorial] = useState("Cargando historial…");
+  const carga = useRef(0);
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [motivo, setMotivo] = useState("");
   const [confirmado, setConfirmado] = useState(false);
@@ -106,24 +118,38 @@ function InterruptoresTenant({ tenantId }: { tenantId: string }) {
   const activo = useRef(false);
 
   const cargar = useCallback(async () => {
+    const revision = ++carga.current;
     verifiedToken.current = null;
     setEstado(null);
+    setEventos([]); setHistorial("Cargando historial…");
     try {
       const jwt = tokenStorage.getAccessToken();
       if (!jwt) throw new Error("Sesión no verificada.");
       const res = await fetch(`${BASE}/interruptores`, { headers: cabeceras(tenantId, jwt), cache: "no-store" });
-      if (!activo.current) return;
-      if (!res.ok) { setError(await detalle(res)); return; }
+      if (!activo.current || revision !== carga.current) return;
+      if (!res.ok) { const mensaje = await detalle(res); if (activo.current && revision === carga.current && jwt === tokenStorage.getAccessToken()) setError(mensaje); return; }
       const nuevo: Estado = await res.json();
-      if (!activo.current) return;
+      if (!activo.current || revision !== carga.current) return;
       if (nuevo?.tenant_id !== tenantId || jwt !== tokenStorage.getAccessToken()) {
         setError("No se pudo verificar la institución o la sesión. No se permiten cambios.");
         return;
       }
       verifiedToken.current = jwt;
       setEstado(nuevo);
+      try {
+        const resp = await fetch(`${BASE}/interruptores/eventos`, { headers: cabeceras(tenantId, jwt), cache: "no-store" });
+        const body = resp.ok ? await resp.json() : null;
+        if (!activo.current || revision !== carga.current || jwt !== tokenStorage.getAccessToken()) return;
+        if (resp.status === 403) { setHistorial("Tu rol no permite consultar el historial."); return; }
+        if (!resp.ok || !Array.isArray(body?.eventos) || !body.eventos.every((e: Evento) => eventoValido(e, tenantId))) {
+          setHistorial("No se pudo verificar el historial."); return;
+        }
+        setEventos(body.eventos); setHistorial(body.eventos.length ? "" : "No hay cambios registrados.");
+      } catch {
+        if (activo.current && revision === carga.current && jwt === tokenStorage.getAccessToken()) setHistorial("No se pudo cargar el historial.");
+      }
     } catch {
-      if (activo.current) setError("No se pudo cargar el estado de los interruptores.");
+      if (activo.current && revision === carga.current) setError("No se pudo cargar el estado de los interruptores.");
     }
   }, [tenantId]);
   useEffect(() => {
@@ -240,6 +266,16 @@ function InterruptoresTenant({ tenantId }: { tenantId: string }) {
         </GlassCard>
       ))}
 
+      <GlassCard className="p-4" hover={false}>
+        <section data-testid="historial-interruptores" className="space-y-2">
+          <h2 className="text-white font-semibold">Historial de cambios</h2>
+          {historial && <p role="status" className="text-sm text-gray-300">{historial}</p>}
+          {eventos.map((e, i) => <article key={`${e.created_at}-${e.channel}-${i}`} className="text-sm text-gray-300 border-b border-white/10 py-2">
+            <p>{NOMBRES[e.channel] ?? e.channel} · {e.tenant_id === null ? "Plataforma" : "Institución"} · {e.old_enabled === null ? "Sin estado previo" : e.old_enabled ? "Encendido" : "Apagado"} → {e.new_enabled ? "Encendido" : "Apagado"}</p>
+            <p>{e.actor} ({e.actor_role}) · {e.created_at}</p><p>Motivo: {e.reason ?? "No registrado"}</p>
+          </article>)}
+        </section>
+      </GlassCard>
       <GlassCard className="p-4" hover={false}>
         <div data-testid="canal-stripe">
           <h2 className="text-white font-semibold m-0">Cobros (Stripe)</h2>
