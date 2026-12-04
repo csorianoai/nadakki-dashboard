@@ -1053,7 +1053,7 @@ export default function SegmentsPage() {
                         <div className="flex items-center gap-2 px-4 py-2 bg-purple-500/20 rounded-lg">
                           <TrendingUp className="w-4 h-4 text-purple-400" />
                           <span className="text-purple-400 font-bold">{(predictedConversion * 100).toFixed(1)}%</span>
-                          <span className="text-gray-400 text-sm">conversion estimada</span>
+                          <span className="text-gray-400 text-sm">conversión estimada</span>
                         </div>
                       )}
                     </div>
@@ -1140,7 +1140,7 @@ export default function SegmentsPage() {
                       <TrendingUp className="w-3 h-3" />
                       <span className="font-bold text-sm">{segment.predictedConversion ? `${(segment.predictedConversion * 100).toFixed(1)}%` : "N/A"}</span>
                     </div>
-                    <span className="text-[10px] text-gray-500">conversion</span>
+                    <span className="text-[10px] text-gray-500">conversión</span>
                   </div>
                   <div className="p-2 bg-white/5 rounded-lg">
                     <div className="flex items-center gap-1 text-yellow-400">
