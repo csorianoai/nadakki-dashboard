@@ -39,6 +39,7 @@ export const DESCRIPCIONES: Record<string, string> = {
   "mkt-contenido-/ai-studio": "Herramientas de IA para generar textos, imágenes y otro contenido de marketing.",
   // Marketing · Leads
   "mkt-leads-/leads": "Gestión de leads con puntuación por IA y acceso a sus módulos.",
+  "mkt-leads-/marketing/leads": "Leads reales del formulario del sitio y de redes, con consentimiento, origen y seguimiento.",
   "mkt-leads-/leads/pipeline": "Embudo de ventas por etapa con el número de leads y el valor de cada una.",
   "mkt-leads-/segments": "Segmentos de clientes para dirigir campañas. Hoy es una pantalla inicial.",
   "mkt-leads-/audiences": "Segmentación y gestión de audiencias: ver segmentos y contactos.",
