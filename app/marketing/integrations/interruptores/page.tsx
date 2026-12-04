@@ -6,7 +6,7 @@
  * bloqueo y si hay credencial (solo sí/no, nunca el secreto). Encender exige motivo y confirmación explícita;
  * apagar es inmediato. El backend decide: esta pantalla no habilita nada por sí sola.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Loader2, Power, ShieldAlert } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
@@ -33,7 +33,7 @@ const NOMBRES: Record<string, string> = {
 };
 
 function explicar(motivo: string | null): string {
-  if (!motivo) return "Permitido";
+  if (!motivo) return "Estado bloqueado sin motivo verificable.";
   if (motivo === "kill_switch_global_env" || motivo === "kill_switch_global") return "Parada de emergencia global activa: todo está bloqueado.";
   if (motivo === "esquema_interruptores_ausente") return "La migración de interruptores no está aplicada: todo queda bloqueado.";
   if (motivo.startsWith("no_verificable")) return "No se pudo verificar el estado: por seguridad queda bloqueado.";
@@ -54,11 +54,8 @@ const MENSAJES: Record<string, string> = {
   canal_solo_lectura: "Este canal es de solo lectura.",
 };
 
-function cabeceras(): Record<string, string> {
-  const h: Record<string, string> = { Accept: "application/json", "Content-Type": "application/json" };
-  const jwt = tokenStorage.getAccessToken();
-  if (jwt) h["Authorization"] = `Bearer ${jwt}`;
-  return h;
+function cabeceras(tenantId: string, jwt: string): Record<string, string> {
+  return { Accept: "application/json", "Content-Type": "application/json", "X-Tenant-ID": tenantId, Authorization: `Bearer ${jwt}` };
 }
 
 async function detalle(res: Response): Promise<string> {
@@ -93,39 +90,80 @@ function Interruptor({ meta, alcance, canal, puede, onPedir, onApagar, ocupado }
 
 export default function Interruptores() {
   const { tenantId } = useTenant();
+  if (!tenantId) return <p role="alert" className="p-6 text-gray-300">No hay institución verificada.</p>;
+  return <InterruptoresTenant key={tenantId} tenantId={tenantId} />;
+}
+
+function InterruptoresTenant({ tenantId }: { tenantId: string }) {
   const [estado, setEstado] = useState<Estado | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [pendiente, setPendiente] = useState<Pendiente | null>(null);
   const [motivo, setMotivo] = useState("");
   const [confirmado, setConfirmado] = useState(false);
+  const lock = useRef(false);
+  const verifiedToken = useRef<string | null>(null);
+  const activo = useRef(false);
 
   const cargar = useCallback(async () => {
+    verifiedToken.current = null;
+    setEstado(null);
     try {
-      const res = await fetch(`${BASE}/interruptores`, { headers: cabeceras(), cache: "no-store" });
+      const jwt = tokenStorage.getAccessToken();
+      if (!jwt) throw new Error("Sesión no verificada.");
+      const res = await fetch(`${BASE}/interruptores`, { headers: cabeceras(tenantId, jwt), cache: "no-store" });
+      if (!activo.current) return;
       if (!res.ok) { setError(await detalle(res)); return; }
-      setEstado(await res.json());
+      const nuevo: Estado = await res.json();
+      if (!activo.current) return;
+      if (nuevo?.tenant_id !== tenantId || jwt !== tokenStorage.getAccessToken()) {
+        setError("No se pudo verificar la institución o la sesión. No se permiten cambios.");
+        return;
+      }
+      verifiedToken.current = jwt;
+      setEstado(nuevo);
     } catch {
-      setError("No se pudo cargar el estado de los interruptores.");
+      if (activo.current) setError("No se pudo cargar el estado de los interruptores.");
     }
-  }, []);
-  useEffect(() => { void cargar(); }, [cargar, tenantId]);
+  }, [tenantId]);
+  useEffect(() => {
+    activo.current = true;
+    void cargar();
+    return () => { activo.current = false; verifiedToken.current = null; };
+  }, [cargar]);
 
-  const cambiar = useCallback(async (canal: string, alcance: Alcance, version: number, encendido: boolean, razon?: string) => {
+  const limpiar = () => { setPendiente(null); setMotivo(""); setConfirmado(false); };
+  const cambiar = async (canal: string, alcance: Alcance, version: number, encendido: boolean, razon?: string) => {
+    if (lock.current || !activo.current || !estado || estado.tenant_id !== tenantId || !estado.esquema_aplicado) return;
+    if (!(alcance === "global" ? estado.puede_cambiar_global : estado.puede_cambiar_tenant)) return;
+    if (encendido && (!confirmado || !razon?.trim() || razon.length > 500)) return;
+    const jwt = verifiedToken.current;
+    if (!jwt || jwt !== tokenStorage.getAccessToken()) {
+      limpiar();
+      setError("La sesión cambió. Revisa el estado antes de volver a intentar.");
+      await cargar();
+      return;
+    }
+    lock.current = true;
     setOcupado(true);
     setError(null);
     try {
       const res = await fetch(`${BASE}/interruptores/${encodeURIComponent(canal)}`, {
-        method: "PUT", headers: cabeceras(),
+        method: "PUT", headers: cabeceras(tenantId, jwt),
         body: JSON.stringify({ encendido, version_esperada: version, alcance, motivo: razon ?? null, confirmar: encendido }),
       });
-      if (!res.ok) setError(await detalle(res));
-      setPendiente(null); setMotivo(""); setConfirmado(false);
-      await cargar();
+      if (!res.ok && activo.current) setError(await detalle(res));
+    } catch {
+      if (activo.current) setError("No se pudo confirmar el cambio. Se recargará el estado; no se presume éxito.");
     } finally {
-      setOcupado(false);
+      if (activo.current) {
+        limpiar();
+        await cargar();
+        setOcupado(false);
+      }
+      lock.current = false;
     }
-  }, [cargar]);
+  };
 
   if (!estado) {
     return (
@@ -164,7 +202,7 @@ export default function Interruptores() {
             Encender {NOMBRES[pendiente.canal] ?? pendiente.canal} ({pendiente.alcance === "global" ? "plataforma" : "institución"})
           </h2>
           <label className="block text-sm text-gray-300">Motivo
-            <input value={motivo} onChange={(e) => setMotivo(e.target.value)} className="block w-full mt-1 rounded bg-black/30 p-2 text-white" />
+            <input value={motivo} maxLength={500} onChange={(e) => setMotivo(e.target.value)} className="block w-full mt-1 rounded bg-black/30 p-2 text-white" />
           </label>
           <label className="flex items-center gap-2 text-sm text-gray-300 mt-2">
             <input type="checkbox" checked={confirmado} onChange={(e) => setConfirmado(e.target.checked)} />
@@ -194,9 +232,9 @@ export default function Interruptores() {
             </div>
             {c && !c.permitido && <p className="text-sm text-gray-300 m-0">{explicar(c.motivo)}</p>}
             {c && <p className="text-xs text-gray-500 m-0">Credencial del servidor: {c.credencial_disponible ? "disponible" : "no configurada"}</p>}
-            <Interruptor meta={global} alcance="global" canal={canal} puede={estado.puede_cambiar_global} ocupado={ocupado}
+            <Interruptor meta={global} alcance="global" canal={canal} puede={estado.esquema_aplicado && estado.puede_cambiar_global} ocupado={ocupado}
               onPedir={setPendiente} onApagar={(k, a, v) => cambiar(k, a, v, false)} />
-            <Interruptor meta={tenant} alcance="tenant" canal={canal} puede={estado.puede_cambiar_tenant} ocupado={ocupado}
+            <Interruptor meta={tenant} alcance="tenant" canal={canal} puede={estado.esquema_aplicado && estado.puede_cambiar_tenant} ocupado={ocupado}
               onPedir={setPendiente} onApagar={(k, a, v) => cambiar(k, a, v, false)} />
           </div>
         </GlassCard>
