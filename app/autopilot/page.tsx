@@ -23,13 +23,12 @@ import {
 import {
   fetchActiveCampaigns,
   fetchBestActions,
-  fetchInterruptoresEfectivos,
-  type InterruptoresEfectivos,
   triggerAutopilotCycle,
   type ActiveCampaignItem,
   type BestActionItem,
   type CycleTriggerResult,
 } from "@/lib/api/autopilot";
+import { fetchInterruptoresEfectivos, type InterruptoresEfectivos } from "./interruptores";
 
 // ——— Status helpers ———
 

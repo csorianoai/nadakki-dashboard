@@ -78,15 +78,15 @@ interface Notification {
 // CONSTANTS & CONFIG
 // ***************************************
 const FIELD_OPTIONS = [
-  { id: "activity_days", label: "Dias desde ultima actividad", type: "number", weight: 0.2, tooltip: "Dias desde la ultima interaccion con la plataforma" },
-  { id: "total_purchases", label: "Total de compras", type: "number", weight: 0.3, tooltip: "Numero total de compras realizadas" },
+  { id: "activity_days", label: "Días desde última actividad", type: "number", weight: 0.2, tooltip: "Días desde la última interacción con la plataforma" },
+  { id: "total_purchases", label: "Total de compras", type: "number", weight: 0.3, tooltip: "Número total de compras realizadas" },
   { id: "email_opens", label: "Emails abiertos (30d)", type: "number", weight: 0.18, tooltip: "Emails abiertos en los ultimos 30 dias" },
-  { id: "lead_score", label: "Lead Score", type: "number", weight: 0.25, tooltip: "Puntuacion basada en actividad, engagement y conversiones (0-100)" },
+  { id: "lead_score", label: "Lead Score", type: "number", weight: 0.25, tooltip: "Puntuación basada en actividad, engagement y conversiones (0-100)" },
   { id: "plan_type", label: "Tipo de plan", type: "select", weight: 0.4, options: ["free", "starter", "pro", "enterprise"], tooltip: "Nivel de suscripcion del usuario" },
   { id: "signup_date", label: "Fecha de registro", type: "date", weight: 0.22, tooltip: "Fecha en que se registro el usuario" },
-  { id: "country", label: "Pais", type: "text", weight: 0.15, tooltip: "Pais de origen del usuario" },
+  { id: "country", label: "País", type: "text", weight: 0.15, tooltip: "País de origen del usuario" },
   { id: "industry", label: "Industria", type: "text", weight: 0.2, tooltip: "Sector o industria de la empresa" },
-  { id: "company_size", label: "Tamano de empresa", type: "select", weight: 0.25, options: ["1-10", "11-50", "51-200", "201-500", "500+"], tooltip: "Numero de empleados" },
+  { id: "company_size", label: "Tamaño de empresa", type: "select", weight: 0.25, options: ["1-10", "11-50", "51-200", "201-500", "500+"], tooltip: "Número de empleados" },
   { id: "engagement_level", label: "Nivel de engagement", type: "select", weight: 0.35, options: ["cold", "warm", "hot"], tooltip: "Nivel de interaccion con la plataforma" },
   { id: "lifetime_value", label: "Valor de vida (LTV)", type: "number", weight: 0.28, tooltip: "Valor total generado por el cliente" },
   { id: "churn_risk", label: "Riesgo de churn", type: "select", weight: 0.32, options: ["low", "medium", "high"], tooltip: "Probabilidad de abandono" },

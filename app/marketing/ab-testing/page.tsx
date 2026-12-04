@@ -63,7 +63,7 @@ const EXPERIMENT_TYPES = [
   { id: "content", label: "Contenido", icon: "-", desc: "Prueba variaciones de texto" },
   { id: "cta", label: "Call to Action", icon: "", desc: "Prueba botones y CTAs" },
   { id: "timing", label: "Horario de Envio", icon: "", desc: "Prueba diferentes horarios" },
-  { id: "design", label: "Diseno Visual", icon: "", desc: "Prueba layouts y colores" },
+  { id: "design", label: "Diseño Visual", icon: "", desc: "Prueba layouts y colores" },
 ];
 
 const GOALS = [

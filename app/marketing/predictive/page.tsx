@@ -52,7 +52,7 @@ export default function PredictivePage() {
           <GlassCard className="p-5 text-center">
             <TrendingUp className="w-8 h-8 text-purple-400 mx-auto mb-3" />
             <h3 className="text-white font-medium mb-1">Proyeccion de Revenue</h3>
-            <p className="text-gray-500 text-xs">Prediccion semanal con intervalo de confianza del 95%</p>
+            <p className="text-gray-500 text-xs">Predicción semanal con intervalo de confianza del 95%</p>
           </GlassCard>
           <GlassCard className="p-5 text-center">
             <Users className="w-8 h-8 text-blue-400 mx-auto mb-3" />
