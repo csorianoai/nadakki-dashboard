@@ -29,11 +29,15 @@ export default function Bandeja({ tenantId }: { tenantId: string }) {
     try {
       const r = await waApi<{ status?: string; dry_run?: boolean }>(tenantId, `/cola/${encodeURIComponent(id)}/${que}`, { method: "POST" });
       setAviso(que === "aprobar"
-        ? (r.dry_run ? "Aprobado. Salió como simulación: el envío real está apagado." : `Aprobado y enviado (${r.status}).`)
+        ? (r.status === "failed" ? "Aprobado, pero el envío falló (Meta lo rechazó). No se envió nada."
+          : r.dry_run || r.status === "simulated" ? "Aprobado. Salió como simulación: el envío real está apagado."
+          : r.status === "sent" ? "Aprobado y enviado de verdad." : `Aprobado. Estado del envío: ${r.status ?? "desconocido"}.`)
         : que === "rechazar" ? "Borrador rechazado. No se envió nada." : "Conversación marcada como atendida.");
       await cargar();
     } catch (e) {
-      setError((e as Error).message);
+      setError(que === "aprobar" && (e as { httpStatus?: number }).httpStatus === 403
+        ? "No tienes permiso para aprobar envíos. Pide a un aprobador del tenant que lo haga."
+        : (e as Error).message);
     } finally {
       setOcupado(null);
     }

@@ -12,7 +12,7 @@ export async function waApi<T = unknown>(tenantId: string, path: string, init: R
     const d = (json as { detail?: unknown } | null)?.detail;
     const motivo = typeof d === "string" ? d : (d as { reason?: string; error?: string } | undefined)?.reason
       ?? (d as { error?: string } | undefined)?.error;
-    throw new Error(motivo ? `${motivo} (HTTP ${res.status})` : `HTTP ${res.status}`);
+    throw Object.assign(new Error(motivo ? `${motivo} (HTTP ${res.status})` : `HTTP ${res.status}`), { httpStatus: res.status });
   }
   return json as T;
 }
