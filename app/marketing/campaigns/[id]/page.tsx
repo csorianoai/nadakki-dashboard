@@ -259,7 +259,7 @@ export default function CampaignDetailPage() {
     return (
       <div className="flex min-h-screen items-center justify-center" style={{ backgroundColor: bgPrimary }}>
         <div className="text-center">
-          <p style={{ color: textPrimary }}>{error || "Campaña no encontrada"}</p>
+          <p style={{ color: textPrimary }}>{error || "Campana no encontrada"}</p>
           <Link href="/marketing/campaigns" className="mt-4 inline-block" style={{ color: accentPrimary }}>Volver</Link>
         </div>
       </div>
@@ -311,7 +311,7 @@ export default function CampaignDetailPage() {
         <div className="grid grid-cols-3 gap-6">
           <div className="col-span-2 space-y-6">
             <div className="p-6 rounded-xl" style={{ backgroundColor: bgCard, border: "1px solid " + borderColor }}>
-              <h2 className="font-semibold mb-4" style={{ color: textPrimary }}>Información</h2>
+              <h2 className="font-semibold mb-4" style={{ color: textPrimary }}>Informacion</h2>
               <div className="space-y-4">
                 <div>
                   <label className="block text-sm mb-1" style={{ color: textMuted }}>Nombre</label>
@@ -322,7 +322,7 @@ export default function CampaignDetailPage() {
                   <input type="text" value={campaign.subject || ""} onChange={(e) => setCampaign({ ...campaign, subject: e.target.value })} className="w-full px-4 py-2 rounded-lg" style={{ backgroundColor: bgPrimary, border: "1px solid " + borderColor, color: textPrimary }} />
                 </div>
                 <div>
-                  <label className="block text-sm mb-1" style={{ color: textMuted }}>Descripción</label>
+                  <label className="block text-sm mb-1" style={{ color: textMuted }}>Descripcion</label>
                   <textarea value={campaign.description || ""} onChange={(e) => setCampaign({ ...campaign, description: e.target.value })} rows={3} className="w-full px-4 py-2 rounded-lg" style={{ backgroundColor: bgPrimary, border: "1px solid " + borderColor, color: textPrimary }} />
                 </div>
               </div>
@@ -457,7 +457,7 @@ export default function CampaignDetailPage() {
 
             {campaign.stats && (
               <div className="p-6 rounded-xl" style={{ backgroundColor: bgCard, border: "1px solid " + borderColor }}>
-                <h2 className="font-semibold mb-4" style={{ color: textPrimary }}>Estadísticas</h2>
+                <h2 className="font-semibold mb-4" style={{ color: textPrimary }}>Estadisticas</h2>
                 <div className="space-y-3">
                   <div className="flex justify-between"><span style={{ color: textMuted }}>Enviados</span><span style={{ color: textPrimary }}>{campaign.stats.sent.toLocaleString()}</span></div>
                   <div className="flex justify-between"><span style={{ color: textMuted }}>Abiertos</span><span style={{ color: textPrimary }}>{campaign.stats.opened.toLocaleString()}</span></div>

@@ -149,15 +149,15 @@ export default function AgentDetailPage() {
 
       <div className="grid grid-cols-4 gap-6 mb-8">
         <StatCard value={agent.executions.toLocaleString()} label="Ejecuciones" icon={<Play className="w-6 h-6 text-green-400" />} color="#22c55e" />
-        <StatCard value={agent.successRate} label="Tasa de Éxito" icon={<CheckCircle className="w-6 h-6 text-cyan-400" />} color="#06b6d4" />
+        <StatCard value={agent.successRate} label="Tasa Exito" icon={<CheckCircle className="w-6 h-6 text-cyan-400" />} color="#06b6d4" />
         <StatCard value={agent.avgTime} label="Tiempo Prom" icon={<Clock className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
-        <StatCard value={agent.lastRun} label="Última Ejec" icon={<Zap className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
+        <StatCard value={agent.lastRun} label="Ultima Ejec" icon={<Zap className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
       </div>
 
       <div className="grid grid-cols-2 gap-6">
         <GlassCard className="p-6">
           <h3 className="text-lg font-bold text-white mb-4">Ejecutar Agente</h3>
-          <p className="text-sm text-gray-400 mb-6">Ejecuta este agente con datos de prueba o en producción.</p>
+          <p className="text-sm text-gray-400 mb-6">Ejecuta este agente con datos de prueba o en produccion.</p>
           <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} onClick={executeAgent} disabled={executing}
             className={`w-full py-4 rounded-xl font-bold text-white flex items-center justify-center gap-2 ${executing ? "bg-gray-600" : "bg-gradient-to-r from-cyan-500 to-blue-500"}`}>
             {executing ? <><Loader2 className="w-5 h-5 animate-spin" /> Ejecutando...</> : <><Play className="w-5 h-5" /> Ejecutar Ahora</>}
@@ -177,12 +177,12 @@ export default function AgentDetailPage() {
         </GlassCard>
 
         <GlassCard className="p-6">
-          <h3 className="text-lg font-bold text-white mb-4">Información del Agente</h3>
+          <h3 className="text-lg font-bold text-white mb-4">Informacion del Agente</h3>
           <div className="space-y-4">
             <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">ID</span><span className="text-white font-mono text-sm">{agent.id}</span></div>
-            <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">Categoría</span><span className="text-white">{agent.category}</span></div>
+            <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">Categoria</span><span className="text-white">{agent.category}</span></div>
             <div className="flex justify-between py-3 border-b border-white/10"><span className="text-gray-400">Estado</span><StatusBadge status="active" label="Activo" size="sm" /></div>
-            <div className="flex justify-between py-3"><span className="text-gray-400">Versión</span><span className="text-white">v2.1.0</span></div>
+            <div className="flex justify-between py-3"><span className="text-gray-400">Version</span><span className="text-white">v2.1.0</span></div>
           </div>
         </GlassCard>
       </div>
@@ -192,7 +192,7 @@ export default function AgentDetailPage() {
         <div className="space-y-3">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="flex items-center justify-between p-3 bg-white/5 rounded-lg">
-              <div className="flex items-center gap-3"><CheckCircle className="w-4 h-4 text-green-400" /><span className="text-sm text-white">Ejecución #{agent.executions - i + 1}</span></div>
+              <div className="flex items-center gap-3"><CheckCircle className="w-4 h-4 text-green-400" /><span className="text-sm text-white">Ejecucion #{agent.executions - i + 1}</span></div>
               <div className="flex items-center gap-4"><span className="text-xs text-gray-500">Hace {i * 12} min</span><span className="text-xs text-green-400">Exitoso</span></div>
             </div>
           ))}
