@@ -155,7 +155,7 @@ export default function AutopilotPage() {
           </div>
           <div>
             <h1 className="text-2xl font-bold text-white tracking-tight">Autopilot IA</h1>
-            <p className="text-slate-400 text-sm">Centro de control — optimización autonoma de campañas</p>
+            <p className="text-slate-400 text-sm">Centro de control — optimización autónoma de campañas</p>
           </div>
         </div>
         <button
@@ -255,7 +255,7 @@ export default function AutopilotPage() {
             <div className="rounded-xl border border-violet-500/20 bg-violet-500/5 p-5 flex flex-col">
               <h2 className="text-sm font-semibold text-violet-300 uppercase tracking-wide mb-3">Acción Manual</h2>
               <p className="text-xs text-slate-400 mb-4 flex-1">
-                Dispara un ciclo autopilot en modo dry-run para evaluar optimizaciónes sin ejecutar cambios reales.
+                Dispara un ciclo autopilot en modo dry-run para evaluar optimizaciones sin ejecutar cambios reales.
               </p>
               <button
                 type="button"
@@ -299,7 +299,7 @@ export default function AutopilotPage() {
             </div>
             {campaigns.length === 0 ? (
               <div className="p-8 text-center text-slate-500 text-sm">
-                Sin campañas activas detectadas. El backend retornara campañas cuando existan registros en la base de datos.
+                Sin campañas activas detectadas. El backend retornará campañas cuando existan registros en la base de datos.
               </div>
             ) : (
               <div className="divide-y divide-slate-700/50">

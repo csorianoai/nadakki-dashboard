@@ -846,7 +846,7 @@ export default function SegmentsPage() {
             </div>
             <div>
               <h1 className="text-3xl font-bold text-white">Segmentación Avanzada</h1>
-              <p className="text-gray-400">Crea segmentos dinamicos con prediccion de conversion</p>
+              <p className="text-gray-400">Crea segmentos dinámicos con predicción de conversión</p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -871,7 +871,7 @@ export default function SegmentsPage() {
       <div className="grid grid-cols-4 gap-6 mb-8">
         <StatCard value={totalUsers.toLocaleString()} label="Total Usuarios" icon={<Users className="w-6 h-6 text-blue-400" />} color="#3b82f6" />
         <StatCard value={activeSegments.toString()} label="Segmentos Activos" icon={<Target className="w-6 h-6 text-green-400" />} color="#22c55e" />
-        <StatCard value={avgConversionDisplay} label="Conversion Promedio" icon={<TrendingUp className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
+        <StatCard value={avgConversionDisplay} label="Conversión Promedio" icon={<TrendingUp className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
         <StatCard value={segments.reduce((acc, s) => acc + s.stats.campaigns_used, 0).toString()} label="Campañas Usadas" icon={<BarChart3 className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
       </div>
 

@@ -149,7 +149,7 @@ export default function AgentDetailPage() {
 
       <div className="grid grid-cols-4 gap-6 mb-8">
         <StatCard value={agent.executions.toLocaleString()} label="Ejecuciones" icon={<Play className="w-6 h-6 text-green-400" />} color="#22c55e" />
-        <StatCard value={agent.successRate} label="Tasa Exito" icon={<CheckCircle className="w-6 h-6 text-cyan-400" />} color="#06b6d4" />
+        <StatCard value={agent.successRate} label="Tasa de Éxito" icon={<CheckCircle className="w-6 h-6 text-cyan-400" />} color="#06b6d4" />
         <StatCard value={agent.avgTime} label="Tiempo Prom" icon={<Clock className="w-6 h-6 text-yellow-400" />} color="#f59e0b" />
         <StatCard value={agent.lastRun} label="Última Ejec" icon={<Zap className="w-6 h-6 text-purple-400" />} color="#8b5cf6" />
       </div>
