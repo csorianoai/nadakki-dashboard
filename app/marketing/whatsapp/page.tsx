@@ -6,6 +6,9 @@ import NavigationBar from "@/components/ui/NavigationBar";
 import GlassCard from "@/components/ui/GlassCard";
 import { useTenant } from "@/contexts/TenantContext";
 import { apiFetch } from "@/lib/api/fetch-client";
+import Bandeja from "./Bandeja";
+import HistorialContacto from "./HistorialContacto";
+import Plantillas from "./Plantillas";
 
 type WhatsAppConfig = {
   status?: "connected" | "not_configured" | "pending" | string;
@@ -142,6 +145,12 @@ export default function MarketingWhatsAppPage() {
             {status === "not_configured" && (
               <p className="text-sm text-amber-200 m-0">WhatsApp no configurado aún.</p>
             )}
+            <div className="rounded-lg border border-white/10 bg-white/5 p-3">
+              <p className="text-xs text-gray-500 m-0">Envío real</p>
+              <p className="text-sm text-white m-0 mt-1" data-testid="wa-envio-real">
+                {config?.whatsapp_live_enabled ? "Encendido para este tenant (sigue exigiendo aprobación y consentimiento)" : "Apagado: los mensajes aprobados salen como simulación"}
+              </p>
+            </div>
             {status === "connected" && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div className="rounded-lg border border-white/10 bg-white/5 p-3">
@@ -157,6 +166,14 @@ export default function MarketingWhatsAppPage() {
           </div>
         )}
       </GlassCard>
+
+      {tenantId?.trim() && (
+        <>
+          <Bandeja key={`bandeja-${tenantId}`} tenantId={tenantId} />
+          <Plantillas key={`plantillas-${tenantId}`} tenantId={tenantId} />
+          <HistorialContacto key={`historialcontacto-${tenantId}`} tenantId={tenantId} />
+        </>
+      )}
 
       <GlassCard className="p-6">
         <h2 className="text-lg font-semibold text-white mb-4">Simulador de mensajes</h2>
