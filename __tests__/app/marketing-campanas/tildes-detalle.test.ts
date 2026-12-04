@@ -7,6 +7,9 @@ const MAL: Array<[string, RegExp[]]> = [
   ["app/marketing/ab-testing/page.tsx", [/"En Ejecucion"/, /Estadisticamente/, /Significancia Estadistica/, />Descripcion</]],
   ["app/marketing/agents/[agentId]/page.tsx", [/Ultima Ejec/, />Informacion del/, />Categoria</, />Version</]],
   ["app/marketing/campaigns/[id]/page.tsx", [/"Campana no encontrada"/, />Informacion</, />Estadisticas</]],
+  ["app/marketing/predictive/page.tsx", [/Prediccion semanal/]],
+  ["app/marketing/segments/page.tsx", [/Dias desde/, /ultima (actividad|interaccion)/, /Numero (total|de empleados)/, /Tamano de/, /"Pais"/, /Puntuacion basada/]],
+  ["app/marketing/ab-testing/page.tsx", [/Diseno Visual/]],
 ];
 
 describe("tildes pendientes en detalle de marketing (CX-10)", () => {

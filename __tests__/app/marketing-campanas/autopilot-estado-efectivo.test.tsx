@@ -11,12 +11,12 @@ jest.mock("@/lib/api/autopilot", () => ({
   fetchActiveCampaigns: jest.fn().mockResolvedValue({ campaigns: [] }),
   fetchBestActions: jest.fn().mockResolvedValue({ best_actions: [] }),
   triggerAutopilotCycle: jest.fn(),
-  fetchInterruptoresEfectivos: jest.fn(),
 }));
+jest.mock("@/app/autopilot/interruptores", () => ({ fetchInterruptoresEfectivos: jest.fn() }));
 
 import AutopilotPage from "@/app/autopilot/page";
 import { fetchSchedulerStatus } from "@/lib/scheduler-status";
-import { fetchInterruptoresEfectivos } from "@/lib/api/autopilot";
+import { fetchInterruptoresEfectivos } from "@/app/autopilot/interruptores";
 
 const SLOTS = ["2026-12-05T00:00:00Z", "2026-12-05T06:00:00Z"];
 const estado = (enabled: boolean) => ({
