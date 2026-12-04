@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, Loader2, RefreshCw, UserRound, X } from "lucide-react";
 import GlassCard from "@/components/ui/GlassCard";
-import { ItemCola, MOTIVOS, waApi } from "./api";
+import { BLOQUEO_GENERICO, ItemCola, MOTIVOS, MOTIVOS_BLOQUEO, waApi } from "./api";
 
 export default function Bandeja({ tenantId }: { tenantId: string }) {
   const [items, setItems] = useState<ItemCola[] | null>(null);
@@ -29,14 +29,15 @@ export default function Bandeja({ tenantId }: { tenantId: string }) {
     try {
       const r = await waApi<{ status?: string; dry_run?: boolean }>(tenantId, `/cola/${encodeURIComponent(id)}/${que}`, { method: "POST" });
       setAviso(que === "aprobar"
-        ? (r.status === "failed" ? "Aprobado, pero el envío falló (Meta lo rechazó). No se envió nada."
+        ? (r.status === "failed" ? "Aprobado, pero el envío falló. No se envió nada; revisa el estado del mensaje."
           : r.dry_run || r.status === "simulated" ? "Aprobado. Salió como simulación: el envío real está apagado."
           : r.status === "sent" ? "Aprobado y enviado de verdad." : `Aprobado. Estado del envío: ${r.status ?? "desconocido"}.`)
         : que === "rechazar" ? "Borrador rechazado. No se envió nada." : "Conversación marcada como atendida.");
       await cargar();
     } catch (e) {
-      setError(que === "aprobar" && (e as { httpStatus?: number }).httpStatus === 403
-        ? "No tienes permiso para aprobar envíos. Pide a un aprobador del tenant que lo haga."
+      const { httpStatus, reason } = e as { httpStatus?: number; reason?: string };
+      setError(que === "aprobar" && httpStatus === 403
+        ? (MOTIVOS_BLOQUEO[reason ?? ""] ?? BLOQUEO_GENERICO)
         : (e as Error).message);
     } finally {
       setOcupado(null);

@@ -12,7 +12,8 @@ export async function waApi<T = unknown>(tenantId: string, path: string, init: R
     const d = (json as { detail?: unknown } | null)?.detail;
     const motivo = typeof d === "string" ? d : (d as { reason?: string; error?: string } | undefined)?.reason
       ?? (d as { error?: string } | undefined)?.error;
-    throw Object.assign(new Error(motivo ? `${motivo} (HTTP ${res.status})` : `HTTP ${res.status}`), { httpStatus: res.status });
+    throw Object.assign(new Error(motivo ? `${motivo} (HTTP ${res.status})` : `HTTP ${res.status}`),
+      { httpStatus: res.status, reason: motivo });
   }
   return json as T;
 }
@@ -40,3 +41,15 @@ export const CONSENTIMIENTO: Record<string, string> = {
   revoked: "Revocó su consentimiento",
   sin_registro: "Sin consentimiento registrado: no se le puede escribir",
 };
+
+/** Motivos de 403 en POST /cola/{id}/aprobar (whatsapp_consent.py / whatsapp_cola.py). Solo user_not_marketing_approver es de permisos. */
+export const MOTIVOS_BLOQUEO: Record<string, string> = {
+  user_not_marketing_approver: "No tienes permiso para aprobar envíos. Pide a un aprobador del tenant que lo haga.",
+  invalid_identifier: "Bloqueado: el número del contacto no es válido. No se envió nada.",
+  suppressed: "Bloqueado: el contacto está en la lista de supresión. No se envió nada.",
+  consent_missing: "Bloqueado: el contacto no tiene consentimiento registrado (sin consentimiento). No se envió nada.",
+  consent_revoked: "Bloqueado: el contacto revocó su consentimiento. No se envió nada.",
+  suppression_pepper_missing: "No se pudo verificar la lista de supresión (configuración del servidor incompleta). No se envió nada.",
+  consent_unavailable: "No se pudo verificar el consentimiento del contacto (servicio no disponible). No se envió nada.",
+};
+export const BLOQUEO_GENERICO = "Bloqueado por el servidor antes de enviar. No se envió nada.";
