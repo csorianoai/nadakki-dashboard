@@ -119,12 +119,48 @@ test("aprobar con status sent dice que se envió de verdad", async () => {
   expect((await within(bandeja).findByRole("status")).textContent).toMatch(/enviado/i);
 });
 
-test("aprobar sin ser aprobador (403) explica que no tienes permiso", async () => {
-  aprobarRespuesta = { ok: false, status: 403, json: async () => ({ detail: "no_es_aprobador" }) } as Response;
+const bloqueo = (reason: string) =>
+  ({ ok: false, status: 403, json: async () => ({ detail: { error: "Send blocked", reason } }) }) as Response;
+
+test("aprobar sin ser aprobador (403 user_not_marketing_approver) explica que no tienes permiso", async () => {
+  aprobarRespuesta = { ok: false, status: 403, json: async () => ({ detail: "user_not_marketing_approver" }) } as Response;
   render(<Page />);
   const bandeja = await screen.findByTestId("wa-bandeja");
   fireEvent.click(await within(bandeja).findByText("Aprobar"));
   expect((await within(bandeja).findByRole("alert")).textContent).toMatch(/no tienes permiso para aprobar/i);
+});
+
+test.each([
+  ["user_not_marketing_approver", /no tienes permiso para aprobar/i],
+  ["invalid_identifier", /identificador|número/i],
+  ["suppression_pepper_missing", /no se pudo verificar/i],
+  ["suppressed", /suprimid|lista de supresión/i],
+  ["consent_unavailable", /no se pudo verificar/i],
+  ["consent_missing", /sin consentimiento/i],
+  ["consent_revoked", /revocó/i],
+  ["motivo_nuevo_desconocido", /bloque/i],
+])("403 %s con payload {detail:{error,reason}} muestra el motivo correcto", async (reason, esperado) => {
+  aprobarRespuesta = bloqueo(reason);
+  render(<Page />);
+  const bandeja = await screen.findByTestId("wa-bandeja");
+  fireEvent.click(await within(bandeja).findByText("Aprobar"));
+  const texto = (await within(bandeja).findByRole("alert")).textContent ?? "";
+  expect(texto).toMatch(esperado);
+  if (reason !== "user_not_marketing_approver") {
+    expect(texto).not.toMatch(/permiso|aprobador/i);
+    expect(texto).toMatch(/no se envió/i);
+  }
+  if (reason === "suppression_pepper_missing" || reason === "consent_unavailable") {
+    expect(texto).not.toMatch(/sin consentimiento|revoc/i);
+  }
+});
+
+test("aprobar con status failed no atribuye el fallo a Meta", async () => {
+  aprobarRespuesta = ok({ message_id: "wa_1", status: "failed", dry_run: false });
+  render(<Page />);
+  const bandeja = await screen.findByTestId("wa-bandeja");
+  fireEvent.click(await within(bandeja).findByText("Aprobar"));
+  expect((await within(bandeja).findByRole("status")).textContent).not.toMatch(/Meta/);
 });
 
 test("cambiar de tenant deja una sola bandeja y quita los borradores del tenant anterior", async () => {
