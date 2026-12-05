@@ -128,3 +128,32 @@ describe("evento nadakki:progreso por core", () => {
     } finally { quitarL(); quitarA(); }
   });
 });
+
+describe("un paso que vuelve a quedar pendiente reabre la tarjeta (Cowork 28-nov)", () => {
+  const chat = (completados: number) => ({ herramienta: "primeros_pasos", datos: { completados, total: 6, siguiente: null, pasos: [] } });
+
+  it("cerrada al completar (6 de 6) y ahora 5 de 6: se vuelve a mostrar", async () => {
+    const c = clientePrimerosPasos("autos");
+    c.cerrar(6);
+    expect(c.cerrada()).toBe(true);
+    apiFetchMock.mockResolvedValue(resp(chat(5)));
+    expect((await c.refrescar())?.completados).toBe(5);
+    expect(c.cerrada()).toBe(false);
+  });
+
+  it("tambien al volver a pedir sin cache (otra pantalla montada despues)", async () => {
+    const c = clientePrimerosPasos("autos");
+    c.cerrar(6);
+    apiFetchMock.mockResolvedValue(resp(chat(5)));
+    expect((await c.obtener())?.completados).toBe(5);
+    expect(c.cerrada()).toBe(false);
+  });
+
+  it("'Ahora no' con el mismo avance sigue cerrada", async () => {
+    const c = clientePrimerosPasos("autos");
+    c.cerrar(4);
+    apiFetchMock.mockResolvedValue(resp(chat(4)));
+    await c.refrescar();
+    expect(c.cerrada()).toBe(true);
+  });
+});

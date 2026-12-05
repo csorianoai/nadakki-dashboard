@@ -132,6 +132,10 @@ export function crearClientePrimerosPasos(cfg: ConfigCore) {
         escribirSesion(cfg.claveDatos(tenant), JSON.stringify({ ...datos, _t: tenant }));
         ultimoDato = datos;
         tenantDato = tenant;
+        // Un paso que estaba hecho volvio a quedar pendiente (p. ej. se desactivo al unico vendedor): la tarjeta
+        // cerrada al completar, o con "Ahora no", se vuelve a mostrar para que se vea lo que falta (Cowork 28-nov).
+        const c = cerradaCon();
+        if (c !== null && datos.completados < c) reabrir();
       }
       return datos;
     } catch {
