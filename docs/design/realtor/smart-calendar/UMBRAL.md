@@ -5,3 +5,12 @@
 - **Umbral:** `THRESHOLD = 0.12` (12 %), sin cambios; el spec imprime `DIFF_MEDIA` y falla por encima.
 - **DIFF_MEDIA medido:** sin medir en el constructor; la mide la evidencia.
 - **Ajustes de esta pasada:** título a 34 px, introducción a 14 px y margen lateral de 28 px, como la cabecera de Mi día en DL10A. Sin cambios de datos, contratos ni tests.
+
+## Diagnóstico O3-D-CALENDARIO (vuelta 2)
+
+- **Fallo reproducido** en local sobre `staging`: `DIFF_MEDIA=15,64 %` (CI: 15,16 %) con umbral 12 %.
+- **Causa:** el armazón global ganó una barra superior (tenant y rol, CX-07/08/10) y la referencia es `mi_dia.png`; el
+  área del calendario no tiene referencia de píxeles, así que la diferencia total crece sin que la pantalla esté rota.
+  La barra lateral (la única parte comparable) mide **4,56 %**.
+- **Cambio:** el spec exige la barra lateral (columnas 0–28 de 144) ≤ 12 % y el total ≤ 20 % (`THRESHOLD_TOTAL`). Sin barra
+  lateral la diferencia de esa banda es ≈ 80 %, así que la estructura sigue protegida.

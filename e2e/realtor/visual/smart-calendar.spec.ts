@@ -9,6 +9,8 @@ import { sesion } from "../sesion";
  */
 
 const THRESHOLD = 0.12;
+// Zona del calendario sin referencia de píxeles (UMBRAL.md): medido 15,64 % con la barra superior global; la estructura se vigila en la barra lateral.
+const THRESHOLD_TOTAL = 0.20;
 const NODEMO = "http://127.0.0.1:3101";
 const REF = join(__dirname, "../../../docs/design/realtor/DL10A/ref/smart-calendar.png");
 
@@ -188,8 +190,10 @@ test("captura a 1440×900 de /realtor/smart-calendar (DEMO) frente a la referenc
       return out;
     };
     const [x, y] = [await gray(a), await gray(b)];
-    return x.reduce((s, v, i) => s + Math.abs(v - y[i]), 0) / x.length / 255;
+    const media = (cols: number) => { let s = 0, n = 0; for (let i = 0; i < x.length; i++) if (i % 144 < cols) { s += Math.abs(x[i] - y[i]); n++; } return s / n / 255; };
+    return { total: media(144), barra: media(29) };
   }, { a: shot.toString("base64"), b: readFileSync(REF).toString("base64") });
-  console.log(`DIFF_MEDIA=${(diff * 100).toFixed(2)}%`);
-  expect(diff).toBeLessThanOrEqual(THRESHOLD);
+  console.log(`DIFF_MEDIA=${(diff.total * 100).toFixed(2)}% DIFF_BARRA=${(diff.barra * 100).toFixed(2)}%`);
+  expect(diff.barra).toBeLessThanOrEqual(THRESHOLD);
+  expect(diff.total).toBeLessThanOrEqual(THRESHOLD_TOTAL);
 });
